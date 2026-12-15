@@ -3,8 +3,32 @@
 带账号密码、按账号保存学习记录的独立刷题网站。纯静态前端，无构建步骤：
 GitHub Pages 托管页面，Supabase 做登录（Auth）和数据库。
 
-内置题库：Java Web 期末复习 54 题（单选 29 / 判断 10 / 填空 15，每题带解析与知识点）
-+ 雅思原创散题 20 道 + 雅思原创篇章阅读 12 篇（每篇 13 题，分屏练习、限时、L/P/V 错因、划线、生词本）。支持在「题库」页导入 JSON 题库继续扩充。
+## Academic 2028
+
+从底部「雅思」进入四科学习中心。原有 Java Web 54 题和雅思混合散题 20 题仍从「练习」进入。完整计数、改编、版权、版本及 ZYZ 调研见 [SOURCES.md](SOURCES.md)。
+
+- 阅读 28 篇 370 题。单篇 20 分钟可关闭。整卷 60 分钟，随机 P1/P2 搭配达尔文 P3，或选择五套固定卷。专项可按阶段和题型筛选。宽屏分栏，窄屏切换，支持关键词标记、划线、错因和重练。
+- 听力三套各 40 题，四段连续播放后留 2 分钟检查。语料时长约 9、18、10 分钟，短于实考。连考不提供播放器控件，不能阻止系统级媒体操作。第一套有逐句循环和听写。开放卷部分依赖外网。
+- 写作支持计时、词数、草稿及带语法和表达记录的习作历史。两道代表题各有两篇示意范文。口语支持 Part 1–3、11 分钟三段训练及本机录音，须 HTTPS 或 localhost 和麦克风许可。录音离开页面前下载。写说采用自查清单，无自动打分。
+- 报告按本地日历和周一统计已提交训练用时，含答题期间离开的时间。目标 6.5、7、7.5。趋势为听读正确率及写说时长。单篇估算与整卷参考分不能替代官方成绩。
+- 新增 JSON 按需加载。Supabase 仍使用 user_data，保留原字段，无迁移。新增 academic 字段记录目标、训练、重练、历史与草稿。整行写入按 updated_at 乐观并发控制，冲突暂停同步。出现警告时先导出备份。JSON 题目导入不等于恢复账号。旧客户端仍可能整行写入，上线时应关闭旧标签页。浏览器本地模式只用于试用，不适合共享设备，无法提供服务端隔离。
+
+### 同步和测试
+
+Python 3.10+、Node 20+，从仓库根目录运行。线上无需构建。
+
+```sh
+python scripts/sync.py                  # 离线结构检查
+python scripts/sync.py --refresh        # 固定提交的 CC 数据与实时官方链接
+python scripts/sync.py --html page.html # 官方样题页本地快照
+node tests/storage.mjs                  # 模拟云端读写与冲突
+python -m http.server 8753 --bind 127.0.0.1
+# 另一终端，需 Python Playwright 及 Chromium 或对应 WebKit
+python tests/browser.py
+WEBKIT=1 python tests/browser.py
+```
+
+升级上游版本须先复核内容许可、原文件及哈希，更新 scripts/upstream.json、P3 笔记和界面署名，审查生成差异再提交。新版本不会自动发布。编辑语料后可用带 Flite 的 FFmpeg 运行 python scripts/audio.py 和 python scripts/voices.py 重新生成本地音频。测试使用本机拦截与模拟服务，不验证生产 RLS。正式上线前应在独立测试项目用两个账号核验 RLS 和多设备冲突，再在 iOS 真机检查手势、录音和播放器。
 
 ## 部署步骤（约 10 分钟）
 
@@ -60,5 +84,5 @@ localStorage，适合先试用；填好配置后自动切云端模式，多设�
 
 ## 数据说明
 学习记录存在 Supabase 的 `user_data` 表，每位用户一行 JSON
-（attempts / exams / wrongIds / favorites / imported / settings）。
+（含 attempts / exams / wrongIds / favorites / imported / settings / academic 等）。
 `schema.sql` 还附带可选的 `attempts` 明细表，当前前端未使用，不影响功能。

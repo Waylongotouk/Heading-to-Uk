@@ -1,0 +1,968 @@
+[
+  {
+    "title": "Joining the community workshop",
+    "kind": "Telephone conversation",
+    "items": [
+      {
+        "id": "ac-l1-1",
+        "stem": "Current venue: the ___",
+        "accept": [
+          "museum"
+        ],
+        "why": "used to 提示旧址，转折后听 now。",
+        "cues": [
+          [
+            0.0,
+            "I saw your advert for the woodworking course at Riverside."
+          ],
+          [
+            3.585,
+            "Is that where you meet?"
+          ],
+          [
+            5.4,
+            "We used to hire a room there, but all our classes now take place at the museum, just behind the station."
+          ]
+        ],
+        "end": 14.915
+      },
+      {
+        "id": "ac-l1-2",
+        "stem": "Day of the beginners’ class: ___",
+        "accept": [
+          "Saturday"
+        ],
+        "why": "区分展览和初级班，every 后是固定上课日。",
+        "cues": [
+          [
+            14.915,
+            "Right."
+          ],
+          [
+            15.84,
+            "Should I come along on Thursday as the leaflet suggests?"
+          ],
+          [
+            19.435,
+            "Only if you want to see the exhibition."
+          ],
+          [
+            22.545,
+            "The beginners meet every Saturday, and the next group starts in June."
+          ]
+        ],
+        "end": 29.8
+      },
+      {
+        "id": "ac-l1-3",
+        "stem": "Hours of practical work per session: ___",
+        "accept": [
+          "two",
+          "2"
+        ],
+        "why": "排除教师准备时间，十点到中午为两小时。",
+        "cues": [
+          [
+            29.8,
+            "How much time should I allow for each session?"
+          ],
+          [
+            32.905,
+            "The instructor arrives at nine to set up."
+          ],
+          [
+            36.28,
+            "Students start at ten and finish at noon, so that gives you two hours of practical work."
+          ]
+        ],
+        "end": 44.59
+      },
+      {
+        "id": "ac-l1-4",
+        "stem": "Additional cost of wood in pounds: ___",
+        "accept": [
+          "fifteen",
+          "15"
+        ],
+        "why": "plus 才引出额外材料费，注意区分 fifteen 与 fifty。",
+        "cues": [
+          [
+            44.59,
+            "Do I have to buy my own tools?"
+          ],
+          [
+            46.93,
+            "No, those are included."
+          ],
+          [
+            49.175,
+            "We charge forty pounds for tuition, plus fifteen pounds for wood."
+          ],
+          [
+            54.835,
+            "You can pay both on arrival."
+          ]
+        ],
+        "end": 59.155
+      },
+      {
+        "id": "ac-l1-5",
+        "stem": "Participants must bring their own ___",
+        "accept": [
+          "gloves"
+        ],
+        "why": "supply 排除围裙，a pair of 后用复数。",
+        "cues": [
+          [
+            59.155,
+            "I can bring an apron if you like."
+          ],
+          [
+            61.655,
+            "We supply those in several sizes."
+          ],
+          [
+            64.795,
+            "What you must remember is a pair of gloves."
+          ],
+          [
+            68.075,
+            "The timber can be quite rough."
+          ]
+        ],
+        "end": 72.595
+      },
+      {
+        "id": "ac-l1-6",
+        "stem": "Minimum age in years: ___",
+        "accept": [
+          "sixteen",
+          "16"
+        ],
+        "why": "十四岁是女儿的年龄，minimum 才是限制。",
+        "cues": [
+          [
+            72.595,
+            "My daughter might like to join me."
+          ],
+          [
+            75.035,
+            "She's just turned fourteen."
+          ],
+          [
+            77.385,
+            "For insurance reasons the minimum age is sixteen, even if a parent stays in the room."
+          ]
+        ],
+        "end": 85.485
+      },
+      {
+        "id": "ac-l1-7",
+        "stem": "First project: a ___",
+        "accept": [
+          "shelf"
+        ],
+        "why": "区分个人愿望与 first project，勿填 table。",
+        "cues": [
+          [
+            85.485,
+            "What sort of thing will we make?"
+          ],
+          [
+            87.995,
+            "I've always wanted to build a little table."
+          ],
+          [
+            91.075,
+            "That comes later."
+          ],
+          [
+            92.845,
+            "Your first project will be a shelf."
+          ],
+          [
+            95.465,
+            "It teaches you to measure accurately."
+          ]
+        ],
+        "end": 100.21
+      },
+      {
+        "id": "ac-l1-8",
+        "stem": "The booking form is on the club’s ___",
+        "accept": [
+          "website"
+        ],
+        "why": "邮件只发送链接，表格所在位置跟在 on 后。",
+        "cues": [
+          [
+            100.21,
+            "Can I reserve a place over the phone?"
+          ],
+          [
+            103.015,
+            "I can take your details, but to secure a place please complete the form on our website."
+          ],
+          [
+            109.105,
+            "I'll send you the link by email."
+          ]
+        ],
+        "end": 113.945
+      },
+      {
+        "id": "ac-l1-9",
+        "stem": "Location of bicycle racks: the ___",
+        "accept": [
+          "garden"
+        ],
+        "why": "go past 表示经过，目的地为花园。",
+        "cues": [
+          [
+            113.945,
+            "Is there somewhere to leave my bicycle?"
+          ],
+          [
+            116.685,
+            "Yes."
+          ],
+          [
+            117.815,
+            "Go past the main entrance and follow the path to the garden."
+          ],
+          [
+            122.22,
+            "There are covered racks there, beside the apple trees."
+          ]
+        ],
+        "end": 128.05
+      },
+      {
+        "id": "ac-l1-10",
+        "stem": "Coordinator’s first name: ___",
+        "accept": [
+          "Helen"
+        ],
+        "why": "注意姓名后的拼写提示，只有一个 l。",
+        "cues": [
+          [
+            128.05,
+            "One last question."
+          ],
+          [
+            130.075,
+            "Who should I ask for when I get there?"
+          ],
+          [
+            132.785,
+            "Our coordinator is Helen."
+          ],
+          [
+            135.205,
+            "That's Helen with one L."
+          ],
+          [
+            137.3,
+            "She'll introduce you to the tutor and show you around."
+          ]
+        ],
+        "end": 143.02
+      }
+    ]
+  },
+  {
+    "title": "A field station tour",
+    "kind": "Welcome talk",
+    "items": [
+      {
+        "id": "ac-l2-1",
+        "stem": "Leave large bags in the ___",
+        "accept": [
+          "lockers"
+        ],
+        "why": "leave 和 keep 指令相反，包放储物柜。",
+        "cues": [
+          [
+            0.0,
+            "Welcome to East Bay Field Station."
+          ],
+          [
+            2.71,
+            "Before we head outside, please leave large bags in the lockers."
+          ],
+          [
+            6.885,
+            "They are free to use."
+          ],
+          [
+            8.46,
+            "Keep your tickets with you for the boat trip later."
+          ]
+        ],
+        "end": 13.22
+      },
+      {
+        "id": "ac-l2-2",
+        "stem": "First destination today: the ___",
+        "accept": [
+          "beach"
+        ],
+        "why": "used to 是旧路线，today 后说明新路线。",
+        "cues": [
+          [
+            13.22,
+            "We used to begin with a film about the coast."
+          ],
+          [
+            16.115,
+            "Today the tide is unusually low, so our first stop will be the beach, where we can examine the rock pools safely."
+          ]
+        ],
+        "end": 25.485
+      },
+      {
+        "id": "ac-l2-3",
+        "stem": "Footwear provided: ___",
+        "accept": [
+          "boots"
+        ],
+        "why": "sandals 是反例，代词 them 回指 boots。",
+        "cues": [
+          [
+            25.485,
+            "Some of the shells here are surprisingly sharp."
+          ],
+          [
+            28.59,
+            "Sandals offer very little protection, so we've put out boots by the door."
+          ],
+          [
+            33.565,
+            "Please change into them before leaving the building."
+          ]
+        ],
+        "end": 38.915
+      },
+      {
+        "id": "ac-l2-4",
+        "stem": "Part of tower damaged: ___",
+        "accept": [
+          "roof"
+        ],
+        "why": "注意问的是损坏部位，不是设施名或原因。",
+        "cues": [
+          [
+            38.915,
+            "The observation tower is normally open to visitors."
+          ],
+          [
+            42.615,
+            "The storm last month damaged the roof, however, and we cannot allow anyone inside until repairs are complete."
+          ]
+        ],
+        "end": 51.38
+      },
+      {
+        "id": "ac-l2-5",
+        "stem": "Landmark where visitors turn left: wooden ___",
+        "accept": [
+          "bridge"
+        ],
+        "why": "定位 turn left 前的介词短语，池塘在对面。",
+        "cues": [
+          [
+            51.38,
+            "For a good view of the nesting birds, take the path east from reception."
+          ],
+          [
+            56.035,
+            "At the wooden bridge turn left."
+          ],
+          [
+            58.105,
+            "The hide is immediately on your right, opposite the pond."
+          ]
+        ],
+        "end": 63.71
+      },
+      {
+        "id": "ac-l2-6",
+        "stem": "Camera feature to disable: ___",
+        "accept": [
+          "flash"
+        ],
+        "why": "switch off 与 disable 同义，不能填整个相机。",
+        "cues": [
+          [
+            63.71,
+            "We have binoculars you can borrow from reception."
+          ],
+          [
+            67.3,
+            "To avoid disturbing the birds, we ask you to keep quiet and switch off the flash on your camera, even from inside the hide."
+          ]
+        ],
+        "end": 76.57
+      },
+      {
+        "id": "ac-l2-7",
+        "stem": "Wet-weather lunch venue: the ___",
+        "accept": [
+          "library"
+        ],
+        "why": "if 引出下雨的备选地点，礼堂正在粉刷。",
+        "cues": [
+          [
+            76.57,
+            "At midday our volunteers will be serving soup in the courtyard."
+          ],
+          [
+            80.45,
+            "If it rains, lunch will move to the library, since the usual dining hall is being painted."
+          ]
+        ],
+        "end": 88.25
+      },
+      {
+        "id": "ac-l2-8",
+        "stem": "Survey units to count this year: ___",
+        "accept": [
+          "nests"
+        ],
+        "why": "instead of 排除去年统计的个体，注意复数。",
+        "cues": [
+          [
+            88.25,
+            "The afternoon survey is open to everyone."
+          ],
+          [
+            91.27,
+            "Instead of counting individual birds as we did last year, we'll record the number of nests in each marked area."
+          ]
+        ],
+        "end": 100.035
+      },
+      {
+        "id": "ac-l2-9",
+        "stem": "Number of compulsory meetings: ___",
+        "accept": [
+          "four",
+          "4"
+        ],
+        "why": "essential 等于 compulsory，六是总周数。",
+        "cues": [
+          [
+            100.035,
+            "If you would like to help again, our training programme runs for six weeks."
+          ],
+          [
+            104.66,
+            "Attendance at the first four meetings is essential."
+          ],
+          [
+            108.015,
+            "The remaining sessions are optional."
+          ]
+        ],
+        "end": 112.71
+      },
+      {
+        "id": "ac-l2-10",
+        "stem": "Meeting point before departure: the ___",
+        "accept": [
+          "gate"
+        ],
+        "why": "gather 表示集合，harbour 是之后去的地方。",
+        "cues": [
+          [
+            112.71,
+            "Finally, the last boat leaves at five."
+          ],
+          [
+            115.59,
+            "Please gather at the gate thirty minutes before departure."
+          ],
+          [
+            119.18,
+            "A member of staff will escort you down to the harbour in good time."
+          ]
+        ],
+        "end": 125.45
+      }
+    ]
+  },
+  {
+    "title": "Evaluating a campus survey",
+    "kind": "Student discussion",
+    "items": [
+      {
+        "id": "ac-l3-1",
+        "stem": "Specific travel activity studied: ___",
+        "accept": [
+          "cycling"
+        ],
+        "why": "focus on 引出收窄的研究范围。",
+        "cues": [
+          [
+            0.0,
+            "Our supervisor liked the idea of studying student travel, but she said the topic was too broad."
+          ],
+          [
+            6.585,
+            "Right."
+          ],
+          [
+            7.59,
+            "We agreed to focus on cycling because the university is planning new routes next term."
+          ]
+        ],
+        "end": 15.81
+      },
+      {
+        "id": "ac-l3-2",
+        "stem": "Department selected for the survey: ___",
+        "accept": [
+          "engineering"
+        ],
+        "why": "whole university 被否定，听双方确认的样本。",
+        "cues": [
+          [
+            15.81,
+            "I thought we could send a questionnaire to the whole university."
+          ],
+          [
+            19.615,
+            "We'd get too many responses to analyse."
+          ],
+          [
+            23.235,
+            "Let's start with students in the engineering department."
+          ],
+          [
+            27.09,
+            "Fine, they have classes on both sites."
+          ]
+        ],
+        "end": 31.67
+      },
+      {
+        "id": "ac-l3-3",
+        "stem": "The original scale measured ___",
+        "accept": [
+          "confidence"
+        ],
+        "why": "measuring 后是指标，three 指替代描述的数量。",
+        "cues": [
+          [
+            31.67,
+            "Did the pilot group understand all the questions?"
+          ],
+          [
+            34.775,
+            "Mostly."
+          ],
+          [
+            36.08,
+            "They found the scale for measuring confidence confusing, so I replaced it with three simple descriptions."
+          ]
+        ],
+        "end": 45.31
+      },
+      {
+        "id": "ac-l3-4",
+        "stem": "Most common concern: ___",
+        "accept": [
+          "theft"
+        ],
+        "why": "expected 是预测，but 后才是实测结果。",
+        "cues": [
+          [
+            45.31,
+            "We also asked about bad weather."
+          ],
+          [
+            47.705,
+            "I expected that to be the main obstacle."
+          ],
+          [
+            50.98,
+            "So did I, but most people were much more worried about theft, particularly after dark."
+          ]
+        ],
+        "end": 59.0
+      },
+      {
+        "id": "ac-l3-5",
+        "stem": "Agreed recommendation: secure ___",
+        "accept": [
+          "parking"
+        ],
+        "why": "instead 说明最终方案发生变化，搭配 secure。",
+        "cues": [
+          [
+            59.0,
+            "Some people suggested fitting cameras."
+          ],
+          [
+            61.905,
+            "Should we recommend that?"
+          ],
+          [
+            63.735,
+            "We haven't got any evidence they work."
+          ],
+          [
+            66.645,
+            "Secure parking came up repeatedly in the interviews."
+          ],
+          [
+            70.535,
+            "Good point."
+          ],
+          [
+            71.835,
+            "Let's recommend that instead."
+          ]
+        ],
+        "end": 76.035
+      },
+      {
+        "id": "ac-l3-6",
+        "stem": "Section in which to mention sampling bias: ___",
+        "accept": [
+          "discussion"
+        ],
+        "why": "this 回指抽样偏差，in 后给出报告章节。",
+        "cues": [
+          [
+            76.035,
+            "I noticed almost all the interviews were held before lunch."
+          ],
+          [
+            79.935,
+            "Yes."
+          ],
+          [
+            81.065,
+            "We might have missed students who work in the mornings."
+          ],
+          [
+            84.655,
+            "We should mention this as a limitation in the discussion."
+          ]
+        ],
+        "end": 90.51
+      },
+      {
+        "id": "ac-l3-7",
+        "stem": "Preferred visual for the talk: a bar ___",
+        "accept": [
+          "chart"
+        ],
+        "why": "表格被否决，a bar 提示图表类型。",
+        "cues": [
+          [
+            90.51,
+            "Should we present the figures in a table?"
+          ],
+          [
+            93.39,
+            "That would be too detailed for a short talk."
+          ],
+          [
+            96.465,
+            "How about a bar chart showing the five most popular routes?"
+          ],
+          [
+            100.905,
+            "Yes, that's much clearer."
+          ]
+        ],
+        "end": 105.17
+      },
+      {
+        "id": "ac-l3-8",
+        "stem": "Features to remove from the map: ___",
+        "accept": [
+          "cafes",
+          "cafés"
+        ],
+        "why": "keep 否定第一项建议，remove 对应正确答案。",
+        "cues": [
+          [
+            105.17,
+            "The map looks a bit crowded, though."
+          ],
+          [
+            107.43,
+            "Can you leave out the bus stops?"
+          ],
+          [
+            109.885,
+            "I'd rather keep them for comparison and remove the cafes."
+          ],
+          [
+            114.125,
+            "All right, I'll do that this evening."
+          ]
+        ],
+        "end": 118.5
+      },
+      {
+        "id": "ac-l3-9",
+        "stem": "Minutes reserved for audience questions: ___",
+        "accept": [
+          "two",
+          "2"
+        ],
+        "why": "区分总时长、陈述时间与提问时间。",
+        "cues": [
+          [
+            118.5,
+            "Have we got enough time to discuss costs?"
+          ],
+          [
+            121.465,
+            "The tutor gave us twelve minutes in total."
+          ],
+          [
+            124.58,
+            "If we leave two minutes for questions, we can spend ten on the presentation itself."
+          ]
+        ],
+        "end": 132.66
+      },
+      {
+        "id": "ac-l3-10",
+        "stem": "Final rehearsal day: ___",
+        "accept": [
+          "Wednesday"
+        ],
+        "why": "听最后达成一致的日期，That works 表示接受。",
+        "cues": [
+          [
+            132.66,
+            "Let's meet on Tuesday to rehearse."
+          ],
+          [
+            135.3,
+            "I've got a laboratory class then."
+          ],
+          [
+            138.195,
+            "Could we make it Wednesday instead?"
+          ],
+          [
+            140.61,
+            "That works."
+          ],
+          [
+            141.86,
+            "I'll book a room with a projector."
+          ]
+        ],
+        "end": 146.34
+      }
+    ]
+  },
+  {
+    "title": "The archaeology of sound",
+    "kind": "Academic lecture",
+    "items": [
+      {
+        "id": "ac-l4-1",
+        "stem": "Lecture focus: transmission of ___",
+        "accept": [
+          "sound"
+        ],
+        "why": "namely 引出真正主题，appearance 只是对比。",
+        "cues": [
+          [
+            0.0,
+            "When we reconstruct an ancient theatre, it is tempting to concentrate on its appearance."
+          ],
+          [
+            5.63,
+            "Today I want to examine a less visible aspect of its design, namely the way sound reached the audience."
+          ]
+        ],
+        "end": 14.16
+      },
+      {
+        "id": "ac-l4-2",
+        "stem": "Small object dropped in early tests: a ___",
+        "accept": [
+          "coin"
+        ],
+        "why": "dropped 后是实验道具，注意单数。",
+        "cues": [
+          [
+            14.16,
+            "Early investigators often stood on the stage and dropped a coin."
+          ],
+          [
+            18.005,
+            "The fact that someone in the back row could hear it was treated as evidence of excellent acoustics."
+          ]
+        ],
+        "end": 25.35
+      },
+      {
+        "id": "ac-l4-3",
+        "stem": "Listeners now transcribe unfamiliar ___",
+        "accept": [
+          "words"
+        ],
+        "why": "rather than 排除 sentences，transcribe 即 write down。",
+        "cues": [
+          [
+            25.35,
+            "Yet detecting a brief noise tells us very little about understanding speech."
+          ],
+          [
+            30.205,
+            "To test that ability, researchers now ask listeners to write down unfamiliar words rather than predictable sentences."
+          ]
+        ],
+        "end": 39.17
+      },
+      {
+        "id": "ac-l4-4",
+        "stem": "Later seating material: ___",
+        "accept": [
+          "stone"
+        ],
+        "why": "replace A with B 中 B 是替代后的材料。",
+        "cues": [
+          [
+            39.17,
+            "One factor that affects the results is the material used for seating."
+          ],
+          [
+            43.275,
+            "In several theatres the original wooden benches were later replaced with stone, which reflects considerably more energy."
+          ]
+        ],
+        "end": 52.455
+      },
+      {
+        "id": "ac-l4-5",
+        "stem": "Rows of seats function like a ___",
+        "accept": [
+          "filter"
+        ],
+        "why": "act as 与 function like 同义，定位比喻。",
+        "cues": [
+          [
+            52.455,
+            "The rows themselves act as a kind of filter."
+          ],
+          [
+            55.205,
+            "At certain frequencies, sound scattered by successive steps interferes with the direct signal, reducing the impact of low background noise."
+          ]
+        ],
+        "end": 66.22
+      },
+      {
+        "id": "ac-l4-6",
+        "stem": "Energy is absorbed by spectators’ heavy ___",
+        "accept": [
+          "clothing"
+        ],
+        "why": "定位 heavy 后的不可数名词，说明空场测试局限。",
+        "cues": [
+          [
+            66.22,
+            "Another variable is the audience."
+          ],
+          [
+            68.47,
+            "Unlike an empty seat, a person in heavy clothing absorbs energy."
+          ],
+          [
+            73.015,
+            "Measurements made in an empty building may therefore be misleading."
+          ]
+        ],
+        "end": 78.785
+      },
+      {
+        "id": "ac-l4-7",
+        "stem": "Evidence for wall dimensions comes from ___",
+        "accept": [
+          "foundations"
+        ],
+        "why": "from 引出证据来源，roof 属于另一项设计。",
+        "cues": [
+          [
+            78.785,
+            "To explore buildings that no longer survive, specialists construct digital models."
+          ],
+          [
+            84.25,
+            "They estimate the dimensions of missing walls from foundations and compare alternative designs for the roof."
+          ]
+        ],
+        "end": 92.34
+      },
+      {
+        "id": "ac-l4-8",
+        "stem": "Equipment used to record reflections: ___",
+        "accept": [
+          "microphones"
+        ],
+        "why": "区别发声装置和录音设备，主语为复数。",
+        "cues": [
+          [
+            92.34,
+            "The models must be checked against real spaces."
+          ],
+          [
+            95.58,
+            "A loudspeaker emits a short burst of noise, and microphones record the reflections at carefully selected positions throughout the auditorium."
+          ]
+        ],
+        "end": 106.37
+      },
+      {
+        "id": "ac-l4-9",
+        "stem": "Weather factor affecting direction: ___",
+        "accept": [
+          "wind"
+        ],
+        "why": "weather 是上位词，light 后的名词是具体因素。",
+        "cues": [
+          [
+            106.37,
+            "One unexpected finding concerns the weather."
+          ],
+          [
+            109.255,
+            "Even a light wind can alter the direction in which sound travels, making seats on one side more desirable than those on the other."
+          ]
+        ],
+        "end": 118.91
+      },
+      {
+        "id": "ac-l4-10",
+        "stem": "Experiments should be combined with written ___",
+        "accept": [
+          "descriptions"
+        ],
+        "why": "combine A with B 体现互补，written 后需复数。",
+        "cues": [
+          [
+            118.91,
+            "In conclusion, no single measurement can establish what an ancient audience heard."
+          ],
+          [
+            123.89,
+            "Our most reliable accounts will combine physical experiments with written descriptions left by contemporary witnesses."
+          ]
+        ],
+        "end": 133.225
+      }
+    ]
+  }
+]

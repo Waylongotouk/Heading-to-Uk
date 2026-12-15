@@ -1,0 +1,36 @@
+{
+ "2":[
+ ["A","align perfectly ↔ subjective experience","物理时间以固定速率推进，而人经历等待或交谈时感到的时长不同。perfectly 排除了这种差异，故选 No。"],
+ ["B","short intervals → micro-timing","海马体与前额叶负责较长尺度，毫秒级任务另有负责脑区。solely 又增加了唯一性，原文不支持。"],
+ ["B","internal clock → pacemaker","找 dopamine 后的谓语。起搏器这一比喻说明多巴胺参与调节时间感，而非外部钟表的速度。"],
+ ["D","favor ≠ completely reject","当代研究者更偏向新解释，并未明确彻底否认 Janet 的理论。比较偏好不足以推出否定态度。"],
+ ["E","punctuality → adherence to schedules","对照两类文化，题干把关系优先的倾向安到了单时制文化上。注意指代对象。"]
+ ],
+ "3":[
+ ["A","risk of attack → vulnerability to predation","原文说玩耍时的分心和噪声让动物更易遭到捕食。比较方向与 reduces 相反。"],
+ ["B","defining → establishing criteria","framework 后的冒号引出一组判断行为是否属于玩耍的标准。widely accepted 对应题干的普遍认可。"],
+ ["C","hunt prey → successful hunters","原文 not any more successful 表示成年后没有更成功。不要漏读跨越长定语的否定。"],
+ ["A","a greater proportion → a comparison by sex","文章讨论风险及动物行为，未给出两性时间占比的比较。即使能推测也不能视为有证据。"]
+ ],
+ "4":[
+ ["C","veto → suppress an action","找到 free won’t。Libet 仍保留短暂的否决窗口，无法推出 absolutely no control 这样的绝对判断。"],
+ ["C","subsequent thought → afterthought","行动后的意识会让人误以为意识导致行动。区分前后关系与因果关系。"],
+ ["D","contradict ↔ support an earlier finding","对比两项研究的时间顺序：两者都在意识到决定之前发现脑活动；技术差异不能推出结论相反。"],
+ ["A","legal systems → judicial systems","主句说自主意志是个人身份、社会交往和法律体系的基础，正好呼应题干中的 assumption。"],
+ ["F","prolonged deliberation ≠ random impulse","文末区分深思熟虑和简单动作，未报告两类实验得出完全一致的神经学测量结果。注意题干问的是数据。"]
+ ],
+ "5":[
+ ["A","destroy quantum states → collapse superpositions","presupposed 是过去的假设。温暖、混乱的宏观环境被认为会使脆弱的叠加态消失。"],
+ ["B","light-sensitive → responds to photons","作者用光子触发、地磁影响解释鸟类导航，涉及振动的假说在另一语境。核查原文是否足以否定题干的额外条件。"],
+ ["C","simultaneously → at the same time","经典随机游走无法充分解释效率，作者转而介绍并行探索路径的量子相干性。"],
+ ["D","preventing mutations → protective role","题干断言隧穿的首要作用是防止人类有害突变。仅提到生命过程中的隧穿，不足以推出这种保护作用。"],
+ ["E","olfaction → sense of smell","题干要求识别假说的内容，而非证明其正确。定位嗅觉一段，注意受体识别的是振动频率。"]
+ ],
+ "8":[
+ ["B","multiple states → superposition","量子叠加描述同一量子比特可同时处于多种状态。题干是对核心概念的释义。"],
+ ["C","easily broken ↔ computationally difficult","区分经典超级计算机与未来的量子设备。原文依靠大数分解难度解释安全性。"],
+ ["D","potential use ≠ documented deployment","理论能力与实际应用是两件事，未给出已在主要银行系统成功应用的案例。"],
+ ["E","appears to resist ≠ proven immune","appears 表示初步判断，题干却保证能抵御所有未来技术。为避免把缺乏证据当作反证，本题考查作者是否作出了这种保证。"],
+ ["E","post-quantum → resistant to quantum computing","寻找开发新算法的目标，重点是让量子计算机也难以求解，运行设备本身仍可为经典计算机。"]
+ ]
+}

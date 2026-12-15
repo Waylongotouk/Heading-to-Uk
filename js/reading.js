@@ -6,27 +6,30 @@ const RD_TYPE = {tfng:"判断 True/False/Not Given", heading:"段落标题匹配
 const rd = {pid:null, phase:"list", answers:{}, deadline:0, timer:null, tab:"qs",
   startedAt:0, result:null, flashLocate:"", timed:true};
 
-function passages(){ return window.PASSAGES || []; }
-function passageById(id){ return passages().find(p=>p.id===id); }
+function passages(){ return [...window.PASSAGES,...openPapers,...(classicText?[classicText]:[])]; }
+function passageById(id){
+ const p=passages().find(p=>p.id===id)
+ return p&&rd.subset&&rd.pid===id?{...p,questions:p.questions.filter(q=>rd.subset.includes(q.id))}:p
+}
 function passageQuestion(id){
   for (const p of passages()){ const q=p.questions.find(x=>x.id===id); if(q) return {...q, passageId:p.id, passageTitle:p.title, subject:"ielts"}; }
   return null;
 }
 function rdWordCount(p){ return p.paragraphs.join(" ").split(/\s+/).filter(Boolean).length; }
 function rdAnswerText(q){
-  if (q.type==="fill") return q.answer;
+  if (textAnswer(q)) return q.answer;
   if (q.type==="multi") return q.answer.map(i=>LETTERS[i]+". "+q.options[i]).join("；");
   return LETTERS[q.answer]+". "+q.options[q.answer];
 }
 function rdYourText(q, ans){
   if (ans===undefined || ans==="" || (Array.isArray(ans)&&!ans.length)) return "（未答）";
-  if (q.type==="fill") return ans;
+  if (textAnswer(q)) return ans;
   if (q.type==="multi") return ans.map(i=>LETTERS[i]+". "+q.options[i]).join("；");
   return LETTERS[ans]+". "+q.options[ans];
 }
 function rdCorrect(q, ans){
   if (ans===undefined || ans==="") return false;
-  if (q.type==="fill") return judgeFill(q, ans);
+  if (textAnswer(q)) return judgeFill(q, ans);
   if (q.type==="multi"){
     if (!Array.isArray(ans) || ans.length!==q.answer.length) return false;
     return [...ans].sort().join() === [...q.answer].sort().join();
@@ -47,8 +50,10 @@ function renderReading(){
   const done = passages().filter(p=>results[p.id]).length;
   $("#app").classList.remove("wide");
   $("#app").innerHTML = `
-    <h1>雅思阅读 · 篇章练习</h1>
-    <p class="muted">原创篇章 ${passages().length} 篇 · 每篇 13 题 · 已完成 ${done} 篇。真题在 ZYZ 练，这里练定位、同义替换和限时节奏，错题自动进错题本打 L/P/V 标签。</p>
+    <button class="btn" onclick="setView('academic')">‹ 学习中心</button>
+    <h1>Academic Reading</h1>
+    <p>模拟题 · ${passages().length} 篇 · 已完成 ${done} 篇 · 估分仅供参考</p>
+    ${readingControls()}
     <div class="card row" style="justify-content:space-between">
       <label class="row" style="gap:6px"><input type="checkbox" id="rdTimed" ${rd.timed?"checked":""} style="width:auto"> 单篇限时 20 分钟</label>
       <span class="muted">分数估算对照：30/40≈7.0 · 27–29/40≈6.5</span>
@@ -72,10 +77,10 @@ function renderReading(){
   document.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>startPassage(b.dataset.start));
   document.querySelectorAll("[data-review]").forEach(b=>b.onclick=()=>{
     const p=passageById(b.dataset.review), r=results[p.id];
-    rd.pid=p.id; rd.answers=r.answers||{}; rd.result={score:r.score,total:r.total,seconds:r.seconds||0};
+    rd.mock=null;rd.subset=null;rd.pid=p.id; rd.answers=r.answers||{}; rd.result={score:r.score,total:r.total,seconds:r.seconds||0};
     rd.phase="result"; rd.flashLocate=""; render(); window.scrollTo(0,0);
   });
-  bindVocab();
+  bindVocab();bindReadingControls();
 }
 function renderVocab(){
   const v=data.vocab||[];
@@ -100,10 +105,11 @@ function bindVocab(){
 }
 
 /* ---------- 单篇练习 / 复盘 ---------- */
-function startPassage(pid){
+function startPassage(pid,subset=null,mock=null){
+  rd.mock=mock;rd.subset=subset;
   rd.pid=pid; rd.answers={}; rd.phase="doing"; rd.tab="qs"; rd.flashLocate="";
   rd.startedAt=Date.now();
-  rd.deadline = rd.timed ? Date.now()+20*60000 : 0;
+  rd.deadline = mock ? Date.now()+3600000 : rd.timed ? Date.now()+20*60000 : 0;
   render(); window.scrollTo(0,0);
   clearInterval(rd.timer); rd.timer=setInterval(rdTick,1000);
 }
@@ -112,24 +118,42 @@ function rdTick(){
   const left=Math.max(0,Math.round((rd.deadline-Date.now())/1000));
   el.textContent="⏱ "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
   el.classList.toggle("low", left<180);
-  if (left<=0 && rd.phase==="doing"){ toast("20 分钟到，自动交卷"); submitPassage(true); }
+  if (left<=0 && rd.phase==="doing"){ toast("时间到，自动交卷"); submitPassage(true); }
 }
 function submitPassage(auto){
-  const p=passageById(rd.pid);
-  const un=p.questions.filter(q=>rd.answers[q.id]===undefined||rd.answers[q.id]==="").length;
-  if (!auto && un && !confirm(`还有 ${un} 题没答，确定交卷吗？`)) return;
-  clearInterval(rd.timer);
-  let score=0;
-  for (const q of p.questions){
-    const c=rdCorrect(q, rd.answers[q.id]); if(c) score++;
-    recordAttempt({id:q.id, subject:"ielts"}, c);
+  const papers=rd.mock?rd.mock.map(passageById):[passageById(rd.pid)]
+  const qs=papers.flatMap(p=>p.questions)
+  const un=qs.filter(q=>!answeredReading(q)).length
+  if(!auto && un&&!confirm(`还有 ${un} 题没答，确定交卷吗？`))return
+  clearInterval(rd.timer)
+  const seconds=(Date.now()-rd.startedAt)/1000
+  let score=0
+  for(const p of papers){
+    let hits=0
+    for(const q of p.questions){
+      const ok=rdCorrect(q,rd.answers[q.id])
+      if(ok)hits++
+      recordAttempt({id:q.id,subject:"ielts"},ok)
+      mastery(q.id,ok)
+    }
+    score+=hits
+    if(!rd.subset){
+      const answers=Object.fromEntries(p.questions.map(q=>[q.id,rd.answers[q.id]]))
+      const old=data.passageResults[p.id]
+      if(old){
+        const history=study().readingHistory??=[]
+        history.push({pid:p.id,result:old})
+      }
+      data.passageResults[p.id]={score:hits,total:p.questions.length,answers,seconds:rd.mock?0:seconds,ts:Date.now()}
+    }
   }
-  const seconds=(Date.now()-rd.startedAt)/1000;
-  rd.result={score,total:p.questions.length,seconds};
-  data.passageResults=data.passageResults||{};
-  data.passageResults[p.id]={score,total:p.questions.length,seconds,answers:rd.answers,ts:Date.now()};
-  saveData();
-  rd.phase="result"; render(); window.scrollTo(0,0);
+  rd.result={score,total:qs.length,seconds}
+  logStudy('阅读',seconds,score,qs.length,rd.mock?'整卷':rd.subset?'专项':papers[0].title)
+  rd.phase="result";rd.tab="qs";render();window.scrollTo(0,0)
+}
+function answeredReading(q){
+ const a=rd.answers[q.id]
+ return q.type==='multi'?a?.length===q.answer.length:a!==undefined&&a!==""
 }
 
 function paragraphHtml(p, para, idx){
@@ -143,6 +167,7 @@ function paragraphHtml(p, para, idx){
   }
   html+=esc(para.slice(pos));
   if (rd.flashLocate && para.includes(rd.flashLocate)){
+    if(para===rd.flashLocate)return `<p class="rd-para" data-para="${idx}"><span class="rd-letter">${LETTERS[idx]}</span><mark class="flash">${html}</mark></p>`;
     const f=esc(rd.flashLocate);
     html=html.replace(f, `<mark class="flash">${f}</mark>`);
   }
@@ -151,16 +176,17 @@ function paragraphHtml(p, para, idx){
 
 function renderPassage(){
   const p=passageById(rd.pid); if(!p){ rd.phase="list"; return renderReading(); }
+  const scroll=[$(".rd-text")?.scrollTop||0,$(".rd-qs")?.scrollTop||0];
   const doing = rd.phase==="doing";
-  const answered=p.questions.filter(q=>rd.answers[q.id]!==undefined&&rd.answers[q.id]!=="").length;
+  const answered=p.questions.filter(q=>answeredReading(q)).length;
   const est = rd.result?bandEstimate(rd.result.score, rd.result.total):null;
   $("#app").classList.add("wide");
   $("#app").innerHTML=`
   <div class="row" style="justify-content:space-between">
-    <button class="btn small" id="rdBack">‹ 篇章列表</button>
+    <button class="btn small" id="rdBack">‹ 篇章列表</button> ${paperTabs()}
     <span class="row">
-      ${doing&&rd.deadline?`<span class="timer" id="rdTimer"></span><button class="btn small" id="rdNoTimer">关计时</button>`:""}
-      ${doing?`<span class="muted">已答 ${answered}/${p.questions.length}</span>
+      ${doing&&rd.deadline?`<span class="timer" id="rdTimer"></span><button ${rd.mock?"hidden":""} class="btn small" id="rdNoTimer">关计时</button>`:""}
+      ${doing?`<span class="muted" id="rdCount">本篇已答 ${answered}/${p.questions.length}</span>
       <button class="btn primary small" id="rdSubmit">交卷</button>`:""}
     </span>
   </div>
@@ -176,10 +202,11 @@ function renderPassage(){
     <button data-rdtab="text" class="${rd.tab==="text"?"active":""}">文章</button>
     <button data-rdtab="qs" class="${rd.tab==="qs"?"active":""}">题目（${answered}/${p.questions.length}）</button>
   </div>
+  ${readingTools(p,doing)}
   <div class="rd-layout">
     <section class="card rd-text ${rd.tab==="text"?"show":""}" id="rdText">
       <h2>${esc(p.title)}</h2>
-      <p class="muted"><span class="tag">${esc(p.level)}</span><span class="tag gray">${esc(p.topic)}</span> ${rdWordCount(p)} 词 · 选中文字可划线 / 加生词</p>
+      <p class="muted"><span class="tag">${esc(p.level)}</span><span class="tag gray">${esc(p.topic)}</span> ${p.source?credit():''} ${rdWordCount(p)} 词 · 选中文字可划线 / 加生词</p>
       ${p.paragraphs.map((para,i)=>paragraphHtml(p,para,i)).join("")}
     </section>
     <div class="rd-divider" id="rdDivider" title="拖动调整左右宽度，双击恢复一半"><span></span></div>
@@ -191,17 +218,18 @@ function renderPassage(){
   <div id="selBar" class="sel-bar" hidden>
     <button id="selHl">🖍 划线</button><button id="selVocab">＋ 生词</button>
   </div>`;
-  $("#rdBack").onclick=()=>{ clearInterval(rd.timer); rd.phase="list"; render(); };
+  $("#rdBack").onclick=()=>{ if(!allowLeave("list"))return;clearInterval(rd.timer); rd.phase="list";rd.mock=null;rd.subset=null; render(); };
   const sub=()=>submitPassage(false);
   const s1=$("#rdSubmit"); if(s1) s1.onclick=sub;
   const s2=$("#rdSubmit2"); if(s2) s2.onclick=sub;
   const nt=$("#rdNoTimer"); if(nt) nt.onclick=()=>{ rd.deadline=0; clearInterval(rd.timer); render(); };
-  const ag=$("#rdAgain"); if(ag) ag.onclick=()=>startPassage(p.id);
+  const ag=$("#rdAgain"); if(ag) ag.onclick=()=>startPassage(rd.mock?.[0]||p.id,rd.subset,rd.mock);
   document.querySelectorAll("[data-rdtab]").forEach(b=>b.onclick=()=>{ rd.tab=b.dataset.rdtab; render(); });
   bindRdDivider();
   bindRdQuestions(p, doing);
-  bindSelection(p);
+  bindSelection(p); bindReadingTools(p);
   rdTick();
+  $(".rd-text").scrollTop=scroll[0]; $(".rd-qs").scrollTop=scroll[1];
   const flash=document.querySelector("mark.flash");
   if (flash) flash.scrollIntoView({block:"center", behavior:"smooth"});
 }
@@ -210,7 +238,7 @@ function rdQuestionHtml(p,q,i,doing){
   const ans=rd.answers[q.id];
   const correct=!doing && rdCorrect(q,ans);
   let body="";
-  if (q.type==="fill"){
+  if (textAnswer(q)){
     body=`<input data-fill="${q.id}" placeholder="填入答案（注意词数限制）" value="${esc(ans||"")}" ${doing?"":"disabled"}>`;
   } else {
     body=q.options.map((o,oi)=>{
@@ -232,17 +260,18 @@ function rdQuestionHtml(p,q,i,doing){
       <b>${correct?"✅ 正确":"❌ 错误"}</b>
       ${correct?"":`<div>正确答案：<b>${esc(rdAnswerText(q))}</b>　你的答案：${esc(rdYourText(q,ans))}</div>`}
       <div style="margin-top:6px">${esc(q.explanation||"")}</div>
-      ${q.synonyms?`<div class="muted" style="margin-top:6px">同义替换：${esc(q.synonyms)}</div>`:""}
+      ${q.keywords?'候选定位词 · '+esc(q.keywords):''}
+      ${q.synonyms?`<div class="muted" style="margin-top:6px">同义替换：${esc(q.synonyms)} <button class="btn small" data-syn="${q.id}">积累</button></div>`:""}
       <div class="row" style="margin-top:8px">
-        <button class="btn small" data-locate="${esc(q.id)}">📍 定位原文</button>
+        <button class="btn small" data-locate="${esc(q.id)}">📍 ${p.source?"候选句":"定位原文"}</button>
         ${correct?"":`<span class="muted">错因：</span>${["L","P","V"].map(t=>
           `<button class="btn small ${tag===t?"primary":""}" data-tag="${q.id}:${t}" title="${{L:"定位找错",P:"同义替换没认出/题目没读透",V:"生词"}[t]}">${t}</button>`).join("")}
           <span class="muted">L定位 P同替 V生词</span>`}
       </div></div>`;
   }
-  return `<div class="card rd-q">
+  return `<div class="card rd-q" id="item-${q.id}">
     <div class="row" style="justify-content:space-between">
-      <b>第 ${i+1} 题</b><span class="tag gray">${RD_TYPE[q.type]||q.type}</span></div>
+      <b>第 ${paperOffset()+i+1} 题</b><span class="tag gray">${RD_TYPE[q.type]||q.type}</span></div>
     <div class="stem" style="font-size:16px">${esc(q.stem)}</div>
     ${body}${review}</div>`;
 }
@@ -260,7 +289,9 @@ function bindRdQuestions(p, doing){
     });
     document.querySelectorAll("[data-fill]").forEach(inp=>{
       inp.oninput=()=>{ rd.answers[inp.dataset.fill]=inp.value.trim(); };
-      inp.onchange=()=>render();
+      inp.addEventListener("input",()=>{ const n=p.questions.filter(answeredReading).length;
+        $("#rdCount").textContent="本篇已答 "+n+"/"+p.questions.length;
+        $('[data-rdtab="qs"]').textContent="题目（"+n+"/"+p.questions.length+"）"; $("#rdSubmit2").textContent="交卷（本篇已答 "+n+"/"+p.questions.length+"）"; });
     });
   } else {
     document.querySelectorAll("[data-locate]").forEach(b=>b.onclick=()=>{
@@ -302,10 +333,10 @@ function bindSelection(p){
   };
   textEl.addEventListener("mouseup", ()=>setTimeout(check,10));
   textEl.addEventListener("touchend", ()=>setTimeout(check,350));
-  document.addEventListener("selectionchange", ()=>{
+  document.onselectionchange=()=>{
     const sel=window.getSelection();
     if (!sel || sel.isCollapsed) bar.hidden=true;
-  });
+  };
   $("#selHl").onclick=()=>{
     if (!selInfo) return;
     data.highlights=data.highlights||{};
