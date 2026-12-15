@@ -2,7 +2,7 @@
 /* 学习网站：GitHub Pages + Supabase（未配置时降级 localStorage 本地模式） */
 const $ = (s, el=document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const LETTERS = "ABCDEFGH";
+const LETTERS = "ABCDEFGHI";
 const TYPE_NAME = {single:"单项选择", judge:"判断题", fill:"填空题"};
 
 const configured = window.SUPABASE_URL && !window.SUPABASE_URL.includes("YOUR_")
@@ -14,7 +14,7 @@ let view = "home";
 let data = freshData();     // 学习记录
 let saveTimer = null;
 
-function freshData(){ return {attempts:[], exams:[], wrongIds:[], favorites:[], imported:[], settings:{}, passageResults:{}, errorTags:{}, vocab:[], highlights:{}}; }
+function freshData(){ return {academic:{},attempts:[], exams:[], wrongIds:[], favorites:[], imported:[], settings:{}, passageResults:{}, errorTags:{}, vocab:[], highlights:{}}; }
 function allQuestions(){ return [...(window.QUESTION_BANK||[]), ...data.imported]; }
 function subjects(){
   const base = [...(window.SUBJECTS||[])];
@@ -26,31 +26,55 @@ function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; cle
 
 /* ---------- 存储层 ---------- */
 function localKey(){ return "xuexi-data-" + (user ? user.email : "guest"); }
+// Keep old JSON fields, including unknown fields from newer clients.
+// A failed read must never be followed by an empty upsert.
+let owner=null, revision=null, writable=false, pending=false, writes=Promise.resolve()
 async function loadData(){
-  data = freshData();
-  if (sb && user){
-    const {data:row, error} = await sb.from("user_data").select("data").eq("user_id", user.id).maybeSingle();
-    if (error){ toast("读取云端记录失败：" + error.message); }
-    else if (row && row.data) data = {...freshData(), ...row.data};
-  } else {
-    try{ const raw = localStorage.getItem(localKey()); if (raw) data = {...freshData(), ...JSON.parse(raw)}; }catch(e){}
+  owner=user?.id||null; writable=false; pending=false; revision=null
+  data=freshData()
+  try {
+    if(sb && user){
+      const {data:row,error}=await sb.from("user_data").select("data,updated_at").eq("user_id",owner).maybeSingle()
+      if(error) throw error
+      if(row){revision=row.updated_at; Object.assign(data,row.data)}
+    } else Object.assign(data,JSON.parse(localStorage.getItem(localKey())||'{}'))
+    writable=true
+  } catch { saveWarning('读取失败，已禁止写入。请刷新重试。') }
+  applyTheme(); updateBadges()
+}
+function saveWarning(msg){
+  let el=document.getElementById('saveWarning')
+  if(!el){ el=document.createElement('aside');el.id='saveWarning';el.className='note';document.querySelector('header').after(el) }
+  el.textContent=msg
+}
+function flush(){
+  clearTimeout(saveTimer)
+  if(!pending||!writable||owner!==(user?.id||null))return writes
+  pending=false
+  const payload=JSON.stringify(data),id=owner,key=localKey()
+  if(!sb||!user){
+    try{localStorage.setItem(key,payload)}catch{saveWarning('本机空间不足，请导出备份。')}
+    return writes
   }
-  applyTheme(); updateBadges();
+  writes=writes.then(async()=>{
+    if(!writable||owner!==id)return
+    const row={data:JSON.parse(payload),updated_at:new Date(Math.max(Date.now(), Date.parse(revision||'1970-01-01')+1)).toISOString()}
+    const table=sb.from('user_data')
+    const req=revision?table.update(row).eq('user_id',id).eq('updated_at',revision):table.insert({...row,user_id:id})
+    const result=await req.select('updated_at').single()
+    if(result.error||!result.data)throw Error()
+    revision=result.data.updated_at
+  }).catch(()=>{writable=false; saveWarning('同步失败或其他设备已更新。已停止写入以保护云端数据，请先在题库页导出备份再刷新。')})
+  return writes
 }
 function saveData(){
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    if (sb && user){
-      const {error} = await sb.from("user_data").upsert({user_id:user.id, data, updated_at:new Date().toISOString()});
-      if (error) toast("保存到云端失败：" + error.message);
-    } else {
-      try{ localStorage.setItem(localKey(), JSON.stringify(data)); }catch(e){}
-    }
-  }, 400);
+  pending=true; clearTimeout(saveTimer); saveTimer=setTimeout(flush,400)
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
+window.addEventListener('pagehide',flush)
 function recordAttempt(q, correct){
   data.attempts.push({qid:q.id, subject:q.subject, correct, ts:Date.now()});
-  if (data.attempts.length > 5000) data.attempts = data.attempts.slice(-5000);
+  // Keep existing attempt history intact, including older non-IELTS records.
   const i = data.wrongIds.indexOf(q.id);
   if (!correct && i < 0) data.wrongIds.push(q.id);
   if (correct && i >= 0 && practice.fromWrong) { /* 错题重练答对后保留，由用户手动移出 */ }
@@ -74,19 +98,35 @@ $("#themeBtn").onclick = () => {
 };
 
 /* ---------- 认证 ---------- */
+let changes=Promise.resolve()
+function changeAccount(next){
+  changes=changes.then(async()=>{
+    if(writable && owner===(next?.id||null))return
+    await flush()
+    leaveAcademic();selInfo=null
+    clearInterval(exam.timer); clearInterval(rd.timer)
+    Object.assign(exam,{phase:'setup',answers:{},list:[],result:null})
+    Object.assign(rd,{phase:'list',answers:{},result:null,pid:null,mock:null,subset:null})
+    practice.list=[]; practice.judged=null; practice.subject='javaweb';practice.type='all'
+    $('#saveWarning')?.remove()
+    view='home';user=next;$('#app').textContent='正在加载…'
+    panel="概览";
+    await loadData();render()
+  })
+  return changes
+}
 async function initAuth(){
-  $("#modeBadge").textContent = sb ? "云端模式" : "本地模式";
-  if (sb){
-    const {data:{session}} = await sb.auth.getSession();
-    user = session ? {id:session.user.id, email:session.user.email} : null;
-    sb.auth.onAuthStateChange(async (_e, session) => {
-      user = session ? {id:session.user.id, email:session.user.email} : null;
-      await loadData(); render();
-    });
-  } else {
-    try{ user = JSON.parse(localStorage.getItem("xuexi-local-session") || "null"); }catch(e){ user = null; }
+  $("#modeBadge").textContent=sb?"云端模式":"本地模式"
+  if(sb){
+    sb.auth.onAuthStateChange((event,session)=>{
+      // Never await a database request inside the Supabase auth lock.
+      setTimeout(()=>changeAccount(session?{id:session.user.id,email:session.user.email}:null),0)
+    })
+  }else{
+    let session=null
+    try{session=JSON.parse(localStorage.getItem("xuexi-local-session"))}catch{}
+    await changeAccount(session)
   }
-  await loadData(); render();
 }
 function localUsers(){ try{ return JSON.parse(localStorage.getItem("xuexi-local-users")||"{}"); }catch(e){ return {}; } }
 function hashPw(s){ let h=0; for (const c of s) h=(h*31 + c.charCodeAt(0))|0; return "h"+h; }
@@ -106,30 +146,36 @@ async function doAuth(mode, email, password){
       users[email] = hashPw(password);
       localStorage.setItem("xuexi-local-users", JSON.stringify(users));
     } else if (users[email] !== hashPw(password)) return toast("邮箱或密码不对（本地模式账号只存在这台设备）");
-    user = {id:"local-"+email, email};
-    localStorage.setItem("xuexi-local-session", JSON.stringify(user));
-    await loadData(); toast("登录成功（本地模式）"); render();
+    const local = {id:"local-"+email, email};
+    localStorage.setItem("xuexi-local-session", JSON.stringify(local));
+    await changeAccount(local); toast("登录成功（本地模式）");
   }
 }
 async function doLogout(){
-  if (sb) await sb.auth.signOut();
-  else { user=null; localStorage.removeItem("xuexi-local-session"); await loadData(); render(); }
+  await flush(); if (sb) await sb.auth.signOut();
+  else { localStorage.removeItem("xuexi-local-session"); await changeAccount(null); }
 }
 
 /* ---------- 通用渲染 ---------- */
-function setView(v){ view=v; render(); window.scrollTo(0,0); }
+function setView(v){
+  if(!user&&!['auth','home'].includes(v)) v='auth'
+  if(!allowLeave(v))return
+  leaveAcademic()
+  view=v; render(); window.scrollTo(0,0); }
 document.querySelectorAll("#tabbar button").forEach(b => b.onclick = () => {
   if (!user && b.dataset.view !== "home"){ toast("请先登录"); setView("auth"); return; }
   setView(b.dataset.view);
 });
 function render(){
-  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("active", b.dataset.view===view));
+  $("#app").classList.toggle("wide",view==="reading"&&rd.phase!=="list")
+  $("#app").classList.toggle("academic",view==="academic")
+  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("active", b.dataset.view===(view==="reading"?"academic":view)));
   $("#userArea").innerHTML = user
     ? `<span class="muted" style="font-size:13px">${esc(user.email)}</span> <button class="btn small" id="logoutBtn">退出</button>`
     : `<button class="btn small primary" id="loginBtn">登录 / 注册</button>`;
   const lb=$("#loginBtn"); if (lb) lb.onclick=()=>setView("auth");
   const lo=$("#logoutBtn"); if (lo) lo.onclick=doLogout;
-  ({home:renderHome, auth:renderAuth, practice:renderPractice, exam:renderExam,
+  ({home:renderHome, academic:renderAcademic, auth:renderAuth, practice:renderPractice, exam:renderExam,
     wrong:renderWrong, bank:renderBank, reading:renderReading}[view] || renderHome)();
 }
 function stats(){
@@ -153,9 +199,9 @@ function renderHome(){
       <div class="card stat"><b>${s.exams}</b><span class="muted">完成考试</span></div>
     </div>`:`<div class="card"><h2>先登录，再开始刷题</h2><p class="muted">注册一个账号，你的错题、成绩和导入的题库都会按账号保存，换 iPad、电脑登录同一账号接着刷。</p>
       <button class="btn primary" onclick="setView('auth')">登录 / 注册</button></div>`}
-    <div class="card"><h2>📖 雅思阅读 · 篇章练习</h2>
-      <p class="muted">原创篇章 ${(window.PASSAGES||[]).length} 篇，每篇 13 题，分屏做题、20 分钟限时、逐题解析与定位、错题 L/P/V 标签。</p>
-      <button class="btn primary" id="homeReading">去做阅读</button></div>
+    <section class="uk-hero"><small>UK MASTERS　 /　 2028</small><h2>IELTS Academic</h2>
+    <p>听、说、读、写 · 从 6.5 到 7.5</p>
+    <button class="btn" id="homeReading">进入雅思学习中心 →</button></section>
     <h2>学科</h2>
     <div class="grid">${subjects().map(sub=>{
       const n=allQuestions().filter(q=>q.subject===sub.id).length;
@@ -168,7 +214,7 @@ function renderHome(){
       ${data.exams.slice(-5).reverse().map(e=>`<tr><td>${new Date(e.ts).toLocaleString()}</td>
         <td>${esc(subjectName(e.subject))}</td><td>${e.score}/${e.total}</td><td>${fmtTime(e.seconds)}</td></tr>`).join("")}
       </table></div>`:""}`;
-  const hr=$("#homeReading"); if(hr) hr.onclick=()=>{ if(!user){toast("请先登录");setView("auth");return;} rd.phase="list"; setView("reading"); };
+  const hr=$("#homeReading"); if(hr) hr.onclick=()=>{ if(!user){toast("请先登录");setView("auth");return;} setView("academic"); };
   document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{
     if(!user){ toast("请先登录"); setView("auth"); return; }
     practice.subject=b.dataset.sub; practice.reset(); setView("practice");
@@ -203,7 +249,7 @@ function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(
 function questionCard(q, opts={}){
   const fav = data.favorites.includes(q.id);
   return `<div class="row" style="justify-content:space-between">
-      <div><span class="tag">${TYPE_NAME[q.type]||q.type}</span>${(q.tags||[]).map(t=>`<span class="tag gray">${esc(t)}</span>`).join("")}</div>
+      <div><span class="tag">${esc(TYPE_NAME[q.type]||q.type)}</span>${(q.tags||[]).map(t=>`<span class="tag gray">${esc(t)}</span>`).join("")}</div>
       <button class="btn small" id="favBtn">${fav?"★ 已收藏":"☆ 收藏"}</button></div>
     ${q.note?`<div class="note">📌 ${esc(q.note)}</div>`:""}
     <div class="stem">${esc(q.stem)}</div>
@@ -399,21 +445,26 @@ function finishExam(){
 
 /* ---------- 错题本 ---------- */
 function renderWrong(){
-  const qs=data.wrongIds.map(id=>allQuestions().find(q=>q.id===id)||passageQuestion(id)).filter(Boolean);
+  if(!classicText && data.wrongIds.some(x=>String(x).startsWith('ac-'))){
+    $("#app").textContent="正在查找错题…"
+    bootBanks().then(()=>{if(view==="wrong")render()}).catch(()=>{if(view==="wrong")$("#app").textContent="题库加载失败，请重试"})
+    return
+  }
+  const qs=data.wrongIds.map(id=>allQuestions().find(q=>q.id===id)||passageQuestion(id)||listeningQuestion(id)).filter(Boolean);
   $("#app").innerHTML=`<div class="card"><h2>错题本（${qs.length}）</h2>
-    ${qs.length?`<div class="row"><button class="btn primary" id="wPractice">重练全部错题</button>
-      <button class="btn" id="wClear">清空错题本</button></div>
+    ${qs.length?`<div class="row"><button class="btn primary" id="wPractice">重练普通错题</button>
+      <button class="btn" onclick="setView('academic')">听读错题专项</button><button class="btn" id="wClear">清空错题本</button></div>
       ${qs.map(q=>`<div style="border-top:1px solid var(--line);padding:12px 0">
-        <span class="tag">${q.passageId?"雅思阅读":esc(subjectName(q.subject))}</span>${(data.errorTags||{})[q.id]?`<span class="tag">错因 ${(data.errorTags)[q.id]}</span>`:""}${(q.tags||[]).map(t=>`<span class="tag gray">${esc(t)}</span>`).join("")}
+        <span class="tag">${q.listen?"雅思听力":q.passageId?"雅思阅读":esc(subjectName(q.subject))}</span>${(data.errorTags||{})[q.id]?`<span class="tag">错因 ${esc((data.errorTags)[q.id])}</span>`:""}${(q.tags||[]).map(t=>`<span class="tag gray">${esc(t)}</span>`).join("")}
         <div class="stem" style="font-size:16px;margin:8px 0">${esc(q.stem)}</div>
-        <div class="muted">答案：${esc(q.passageId?rdAnswerText(q):q.type==="fill"?q.answer:LETTERS[q.answer]+". "+q.options[q.answer])}</div>
+        <div class="muted">答案：${esc(q.listen?q.answer:q.passageId?rdAnswerText(q):q.type==="fill"?q.answer:LETTERS[q.answer]+". "+q.options[q.answer])}</div>
         <div class="muted">${esc(q.explanation||"")}</div>
         <button class="btn small" data-remove="${esc(q.id)}" style="margin-top:6px">已掌握，移出</button></div>`).join("")}`
     :`<p class="muted">还没有错题。去练习或考试，答错的题会自动收进来。</p>
        <button class="btn primary" onclick="setView('practice')">去练习</button>`}
   </div>`;
   const p=$("#wPractice"); if(p) p.onclick=()=>{
-    const redo=qs.filter(q=>!q.passageId); if(!redo.length) return toast("错题都是阅读篇章题，去阅读页复盘"); practice.list=shuffle(redo); practice.idx=0; practice.judged=null; practice.fromWrong=true; setView("practice"); };
+    const redo=qs.filter(q=>!q.passageId); if(!redo.length) return toast("请进入听读错题专项"); practice.list=shuffle(redo); practice.idx=0; practice.judged=null; practice.fromWrong=true; setView("practice"); };
   const c=$("#wClear"); if(c) c.onclick=()=>{ if(confirm("清空全部错题？")){data.wrongIds=[];updateBadges();saveData();render();} };
   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{
     data.wrongIds=data.wrongIds.filter(id=>id!==b.dataset.remove); updateBadges(); saveData(); render(); });
@@ -437,7 +488,7 @@ function normalizeImported(raw){
       stem:r.stem||r.question||r.title||"", options,
       answer, accept:r.accept||(type==="fill"&&typeof answer==="string"?[answer]:[]),
       explanation:r.explanation||r.analysis||"", tags:r.tags||(r.tag?[r.tag]:["导入"])};
-  }).filter(q=>q.stem && (q.type==="fill" ? typeof q.answer==="string"
+  }).filter(q=>Object.hasOwn(TYPE_NAME,q.type) && q.stem && (q.type==="fill" ? typeof q.answer==="string"
       : Number.isInteger(q.answer) && q.answer>=0 && q.answer<q.options.length));
 }
 function renderBank(){
@@ -464,8 +515,8 @@ function renderBank(){
     try{
       const list=normalizeImported(JSON.parse(text));
       if(!list.length) return toast("没解析出有效题目，检查一下格式");
-      const ids=new Set(data.imported.map(q=>q.id));
-      const fresh=list.filter(q=>!ids.has(q.id));
+      const ids=new Set([...allQuestions(),...passages().flatMap(p=>p.questions)].map(q=>q.id));
+      const fresh=list.filter(q=>!String(q.id).startsWith("ac-")&&!ids.has(q.id)&&ids.add(q.id));
       data.imported.push(...fresh); saveData(); practice.reset();
       toast(`导入成功 ${fresh.length} 题`); render();
     }catch(e){ toast("JSON 解析失败：" + e.message); }
