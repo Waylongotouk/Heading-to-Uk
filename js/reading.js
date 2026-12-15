@@ -391,13 +391,22 @@ function bindSelection(p){
     if(!selInfo) return;
     const out=$("#selTransOut"); const word=selInfo.text.trim();
     out.textContent="翻译中…";
+    let t="";
     try{
-      const r=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(word)+"&langpair=en|zh-CN");
+      const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q="+encodeURIComponent(word));
       const j=await r.json();
-      const t=j?.responseData?.translatedText||"";
-      out.textContent=t&&t.toLowerCase()!==word.toLowerCase()?word+"："+t:"没查到翻译";
-      selInfo.translation=t;
-    }catch(e){ out.textContent="翻译失败，检查网络"; }
+      t=(j[0]||[]).map(x=>x[0]).join("");
+    }catch(e){}
+    if(!t){
+      try{
+        const r=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(word)+"&langpair=en|zh-CN");
+        const j=await r.json();
+        const m=j?.responseData?.translatedText||"";
+        if(m && !/MYMEMORY WARNING/i.test(m)) t=m;
+      }catch(e){}
+    }
+    out.textContent=t&&t.toLowerCase()!==word.toLowerCase()?word+"："+t:"没查到翻译，稍后再试";
+    selInfo.translation=t;
   };
   $("#selVocab").onclick=()=>{
     if (!selInfo) return;
