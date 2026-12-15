@@ -138,7 +138,7 @@ function renderAcademic() {
   }
   if (activity) return;
   $("#app").innerHTML =
-    `<div class="ac-nav row">${sectionNames.map((n) => btn(n, "openPanel('" + n + "')", n === panel)).join("")}${btn("阅读", "startReading()")}</div>
+    `<div class="ac-nav row">${sectionNames.map((n) => btn(n, "openPanel('" + n + "')", n === panel)).join("")}${btn("模拟阅读", "startReading()")}${btn("ZYZ 私人阅读", "setView('privateReading')")}</div>
  <div id="studio"></div><p class="muted fine">Academic · v1　站内为模拟训练，新增题目与示例由 AI 编写。考试年份不适用。分数均为练习参考。<br>${credit()}</p>`;
   $("#studio").innerHTML = {
     概览: overview,
@@ -153,7 +153,7 @@ function overview() {
   const a = study();
   return `<section class="uk-hero"><small>2028　/　ACADEMIC</small><h1>目标 Band ${a.goal.toFixed(1)}</h1><p>${plan()}</p><div class="row">${[6.5, 7, 7.5].map((n) => btn(n.toFixed(1), "study().goal=" + n + ";saveData();renderAcademic()")).join("")}</div></section>
  <div class="ac-grid">${[
-   ["Reading", "阅读", "28 篇 · 20 / 60 分钟", "startReading()"],
+   ["Reading", "模拟阅读", "28 篇 · 20 / 60 分钟", "startReading()"],
    ["Listening", "听力", "12 段 · 三套模拟", "openPanel('听力')"],
    ["Writing", "写作", "20 题 · 结构与改稿", "openPanel('写作')"],
    ["Speaking", "口语", "22 题 · 计时录音", "openPanel('口语')"],

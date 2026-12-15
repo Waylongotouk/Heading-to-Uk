@@ -79,7 +79,7 @@ function renderReading(){
   $("#app").classList.remove("wide");
   $("#app").innerHTML = `
     <button class="btn" onclick="setView('academic')">‹ 学习中心</button>
-    <h1>Academic Reading</h1>
+    <h1>Academic Reading · 模拟题</h1><button class="btn" onclick="setView('privateReading')">ZYZ 私人阅读 ↗</button>
     <p>模拟题 · ${passages().length} 篇 · 已完成 ${done} 篇 · 估分仅供参考</p>
     ${(()=>{const d=getRdDraft(); if(!d) return ""; const dp=passages().find(x=>x.id===d.pid); if(!dp) return "";
       const n=Object.values(d.answers||{}).filter(v=>v!==undefined&&v!==""&&!(Array.isArray(v)&&!v.length)).length;

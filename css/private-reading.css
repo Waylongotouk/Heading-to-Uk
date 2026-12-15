@@ -1,0 +1,101 @@
+.uk-hero .btn + .btn {
+  margin-top: 6px;
+}
+.private-library a {
+  color: var(--accent);
+}
+.private-library a.btn {
+  display: inline-block;
+  text-decoration: none;
+}
+.private-library summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 8px 0;
+}
+.private-library .btn {
+  display: inline-block;
+  cursor: pointer;
+}
+.private-library .atlas-doc,
+.private-library .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.private-library .atlas-doc {
+  font-size: 17px;
+  line-height: 1.75;
+}
+.private-library .atlas-doc input[type="text"],
+.private-library .atlas-doc select {
+  width: 9em;
+  max-width: 100%;
+  display: inline-block;
+  padding: 6px;
+  margin: 3px;
+  vertical-align: middle;
+}
+.private-library .atlas-doc input[type="radio"],
+.private-library .atlas-doc input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+.private-library .atlas-doc label {
+  display: block;
+  padding: 6px 2px;
+  cursor: pointer;
+}
+.private-library .atlas-doc img {
+  max-width: 100%;
+  height: auto;
+}
+.private-library .atlas-doc table {
+  width: 100%;
+  display: block;
+  overflow-x: auto;
+}
+.private-library .atlas-doc td,
+.private-library .atlas-doc th {
+  border: 1px solid var(--line);
+  min-width: 66px;
+}
+.private-library .atlas-doc h4,
+.private-library .atlas-doc h5 {
+  font-size: 17px;
+  margin: 12px 0 8px;
+}
+.private-library .lines {
+  white-space: pre-line;
+}
+.private-library .atlas-bar {
+  padding: 10px 0;
+}
+.private-library #atlas-clock {
+  color: var(--accent);
+}
+.private-library .rd-tabs .active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.private-library .rd-layout {
+  align-items: start;
+}
+.private-library #atlas-shelf .card {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .private-library .ac-grid {
+    grid-template-columns: 1fr;
+  }
+  .private-library .filters select {
+    min-width: 90px;
+  }
+  .private-library .rd-tabs {
+    top: 57px;
+  }
+  .private-library .atlas-doc {
+    font-size: 16px;
+  }
+}
