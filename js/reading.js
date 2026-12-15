@@ -1,0 +1,327 @@
+"use strict";
+/* 雅思篇章阅读模块：原创篇章，分屏练习、限时、判分、L/P/V、划线、生词本。
+   数据存 user_data JSON：passageResults / errorTags / vocab / highlights，随账号同步。 */
+const RD_TYPE = {tfng:"判断 True/False/Not Given", heading:"段落标题匹配", para:"段落信息匹配",
+  ending:"句子结尾匹配", single:"单项选择", multi:"多选（选两项）", fill:"填空"};
+const rd = {pid:null, phase:"list", answers:{}, deadline:0, timer:null, tab:"qs",
+  startedAt:0, result:null, flashLocate:"", timed:true};
+
+function passages(){ return window.PASSAGES || []; }
+function passageById(id){ return passages().find(p=>p.id===id); }
+function passageQuestion(id){
+  for (const p of passages()){ const q=p.questions.find(x=>x.id===id); if(q) return {...q, passageId:p.id, passageTitle:p.title, subject:"ielts"}; }
+  return null;
+}
+function rdWordCount(p){ return p.paragraphs.join(" ").split(/\s+/).filter(Boolean).length; }
+function rdAnswerText(q){
+  if (q.type==="fill") return q.answer;
+  if (q.type==="multi") return q.answer.map(i=>LETTERS[i]+". "+q.options[i]).join("；");
+  return LETTERS[q.answer]+". "+q.options[q.answer];
+}
+function rdYourText(q, ans){
+  if (ans===undefined || ans==="" || (Array.isArray(ans)&&!ans.length)) return "（未答）";
+  if (q.type==="fill") return ans;
+  if (q.type==="multi") return ans.map(i=>LETTERS[i]+". "+q.options[i]).join("；");
+  return LETTERS[ans]+". "+q.options[ans];
+}
+function rdCorrect(q, ans){
+  if (ans===undefined || ans==="") return false;
+  if (q.type==="fill") return judgeFill(q, ans);
+  if (q.type==="multi"){
+    if (!Array.isArray(ans) || ans.length!==q.answer.length) return false;
+    return [...ans].sort().join() === [...q.answer].sort().join();
+  }
+  return ans===q.answer;
+}
+function bandEstimate(score, total){
+  const s40 = Math.round(score/total*40);
+  const table=[[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[10,4.5],[6,4],[0,3.5]];
+  const band = table.find(([t])=>s40>=t)[1];
+  return {s40, band};
+}
+
+/* ---------- 篇章列表 ---------- */
+function renderReading(){
+  if (rd.phase==="doing" || rd.phase==="result") return renderPassage();
+  const results = data.passageResults||{};
+  const done = passages().filter(p=>results[p.id]).length;
+  $("#app").classList.remove("wide");
+  $("#app").innerHTML = `
+    <h1>雅思阅读 · 篇章练习</h1>
+    <p class="muted">原创篇章 ${passages().length} 篇 · 每篇 13 题 · 已完成 ${done} 篇。真题在 ZYZ 练，这里练定位、同义替换和限时节奏，错题自动进错题本打 L/P/V 标签。</p>
+    <div class="card row" style="justify-content:space-between">
+      <label class="row" style="gap:6px"><input type="checkbox" id="rdTimed" ${rd.timed?"checked":""} style="width:auto"> 单篇限时 20 分钟</label>
+      <span class="muted">分数估算对照：30/40≈7.0 · 27–29/40≈6.5</span>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+    ${passages().map(p=>{
+      const r=results[p.id];
+      return `<div class="card" style="margin:0">
+        <div class="row" style="justify-content:space-between">
+          <span><span class="tag">${esc(p.level)}</span><span class="tag gray">${esc(p.topic)}</span></span>
+          ${r?`<span class="tag">已做 ${r.score}/${r.total}</span>`:`<span class="tag gray">未做</span>`}
+        </div>
+        <h3 style="margin:10px 0 4px">${esc(p.title)}</h3>
+        <p class="muted">${rdWordCount(p)} 词 · ${p.questions.length} 题${r?" · "+new Date(r.ts).toLocaleDateString():""}</p>
+        <button class="btn primary small" data-start="${esc(p.id)}">${r?"再做一次":"开始练习"}</button>
+        ${r?`<button class="btn small" data-review="${esc(p.id)}">看复盘</button>`:""}
+      </div>`;}).join("")}
+    </div>
+    ${renderVocab()}`;
+  $("#rdTimed").onchange=e=>{ rd.timed=e.target.checked; };
+  document.querySelectorAll("[data-start]").forEach(b=>b.onclick=()=>startPassage(b.dataset.start));
+  document.querySelectorAll("[data-review]").forEach(b=>b.onclick=()=>{
+    const p=passageById(b.dataset.review), r=results[p.id];
+    rd.pid=p.id; rd.answers=r.answers||{}; rd.result={score:r.score,total:r.total,seconds:r.seconds||0};
+    rd.phase="result"; rd.flashLocate=""; render(); window.scrollTo(0,0);
+  });
+  bindVocab();
+}
+function renderVocab(){
+  const v=data.vocab||[];
+  return `<div class="card" style="margin-top:14px"><h2>生词本（${v.length}）</h2>
+    ${v.length?`<div class="row"><button class="btn small" id="vocabExport">导出文本</button></div>
+      ${v.slice().reverse().map((w,i)=>`<div style="border-top:1px solid var(--line);padding:10px 0">
+        <b>${esc(w.word)}</b> <span class="muted">${esc(w.sentence||"")}</span>
+        <button class="btn small" data-vdel="${v.length-1-i}" style="float:right">删除</button></div>`).join("")}`
+    :`<p class="muted">做篇章时选中单词，点「加生词」就会收进来，随账号同步。</p>`}
+  </div>`;
+}
+function bindVocab(){
+  const ex=$("#vocabExport");
+  if (ex) ex.onclick=()=>{
+    const text=(data.vocab||[]).map(w=>w.word+(w.sentence?" — "+w.sentence:"")).join("\n");
+    const blob=new Blob([text],{type:"text/plain"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+    a.download="vocab.txt"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  document.querySelectorAll("[data-vdel]").forEach(b=>b.onclick=()=>{
+    data.vocab.splice(+b.dataset.vdel,1); saveData(); render(); });
+}
+
+/* ---------- 单篇练习 / 复盘 ---------- */
+function startPassage(pid){
+  rd.pid=pid; rd.answers={}; rd.phase="doing"; rd.tab="qs"; rd.flashLocate="";
+  rd.startedAt=Date.now();
+  rd.deadline = rd.timed ? Date.now()+20*60000 : 0;
+  render(); window.scrollTo(0,0);
+  clearInterval(rd.timer); rd.timer=setInterval(rdTick,1000);
+}
+function rdTick(){
+  const el=$("#rdTimer"); if(!el||!rd.deadline) return;
+  const left=Math.max(0,Math.round((rd.deadline-Date.now())/1000));
+  el.textContent="⏱ "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+  el.classList.toggle("low", left<180);
+  if (left<=0 && rd.phase==="doing"){ toast("20 分钟到，自动交卷"); submitPassage(true); }
+}
+function submitPassage(auto){
+  const p=passageById(rd.pid);
+  const un=p.questions.filter(q=>rd.answers[q.id]===undefined||rd.answers[q.id]==="").length;
+  if (!auto && un && !confirm(`还有 ${un} 题没答，确定交卷吗？`)) return;
+  clearInterval(rd.timer);
+  let score=0;
+  for (const q of p.questions){
+    const c=rdCorrect(q, rd.answers[q.id]); if(c) score++;
+    recordAttempt({id:q.id, subject:"ielts"}, c);
+  }
+  const seconds=(Date.now()-rd.startedAt)/1000;
+  rd.result={score,total:p.questions.length,seconds};
+  data.passageResults=data.passageResults||{};
+  data.passageResults[p.id]={score,total:p.questions.length,seconds,answers:rd.answers,ts:Date.now()};
+  saveData();
+  rd.phase="result"; render(); window.scrollTo(0,0);
+}
+
+function paragraphHtml(p, para, idx){
+  const marks=(data.highlights||{})[p.id]||[];
+  const spans=marks.filter(m=>m.para===idx).sort((a,b)=>a.start-b.start);
+  let html="", pos=0;
+  for (const m of spans){
+    if (m.start<pos) continue;
+    html+=esc(para.slice(pos,m.start))+"<mark class=\"hl\">"+esc(para.slice(m.start,m.end))+"</mark>";
+    pos=m.end;
+  }
+  html+=esc(para.slice(pos));
+  if (rd.flashLocate && para.includes(rd.flashLocate)){
+    const f=esc(rd.flashLocate);
+    html=html.replace(f, `<mark class="flash">${f}</mark>`);
+  }
+  return `<p class="rd-para" data-para="${idx}"><span class="rd-letter">${LETTERS[idx]}</span>${html}</p>`;
+}
+
+function renderPassage(){
+  const p=passageById(rd.pid); if(!p){ rd.phase="list"; return renderReading(); }
+  const doing = rd.phase==="doing";
+  const answered=p.questions.filter(q=>rd.answers[q.id]!==undefined&&rd.answers[q.id]!=="").length;
+  const est = rd.result?bandEstimate(rd.result.score, rd.result.total):null;
+  $("#app").classList.add("wide");
+  $("#app").innerHTML=`
+  <div class="row" style="justify-content:space-between">
+    <button class="btn small" id="rdBack">‹ 篇章列表</button>
+    <span class="row">
+      ${doing&&rd.deadline?`<span class="timer" id="rdTimer"></span><button class="btn small" id="rdNoTimer">关计时</button>`:""}
+      ${doing?`<span class="muted">已答 ${answered}/${p.questions.length}</span>
+      <button class="btn primary small" id="rdSubmit">交卷</button>`:""}
+    </span>
+  </div>
+  ${!doing?`<div class="card" style="text-align:center;margin-top:12px">
+    <h2>${esc(p.title)}</h2>
+    <div style="font-size:40px;font-weight:800">${rd.result.score} / ${rd.result.total}</div>
+    <p class="muted">折算约 ${est.s40}/40 · 雅思阅读估算约 <b>${est.band}</b> 分（估算对照：30/40≈7.0，27–29/40≈6.5）· 用时 ${fmtTime(rd.result.seconds)}</p>
+    <div class="row" style="justify-content:center">
+      <button class="btn primary" id="rdAgain">再做一次</button>
+      <button class="btn" onclick="setView('wrong')">去错题本</button>
+    </div></div>`:""}
+  <div class="rd-tabs">
+    <button data-rdtab="text" class="${rd.tab==="text"?"active":""}">文章</button>
+    <button data-rdtab="qs" class="${rd.tab==="qs"?"active":""}">题目（${answered}/${p.questions.length}）</button>
+  </div>
+  <div class="rd-layout">
+    <section class="card rd-text ${rd.tab==="text"?"show":""}" id="rdText">
+      <h2>${esc(p.title)}</h2>
+      <p class="muted"><span class="tag">${esc(p.level)}</span><span class="tag gray">${esc(p.topic)}</span> ${rdWordCount(p)} 词 · 选中文字可划线 / 加生词</p>
+      ${p.paragraphs.map((para,i)=>paragraphHtml(p,para,i)).join("")}
+    </section>
+    <section class="rd-qs ${rd.tab==="qs"?"show":""}">
+      ${p.questions.map((q,i)=>rdQuestionHtml(p,q,i,doing)).join("")}
+      ${doing?`<button class="btn primary" id="rdSubmit2" style="width:100%">交卷（已答 ${answered}/${p.questions.length}）</button>`:""}
+    </section>
+  </div>
+  <div id="selBar" class="sel-bar" hidden>
+    <button id="selHl">🖍 划线</button><button id="selVocab">＋ 生词</button>
+  </div>`;
+  $("#rdBack").onclick=()=>{ clearInterval(rd.timer); rd.phase="list"; render(); };
+  const sub=()=>submitPassage(false);
+  const s1=$("#rdSubmit"); if(s1) s1.onclick=sub;
+  const s2=$("#rdSubmit2"); if(s2) s2.onclick=sub;
+  const nt=$("#rdNoTimer"); if(nt) nt.onclick=()=>{ rd.deadline=0; clearInterval(rd.timer); render(); };
+  const ag=$("#rdAgain"); if(ag) ag.onclick=()=>startPassage(p.id);
+  document.querySelectorAll("[data-rdtab]").forEach(b=>b.onclick=()=>{ rd.tab=b.dataset.rdtab; render(); });
+  bindRdQuestions(p, doing);
+  bindSelection(p);
+  rdTick();
+  const flash=document.querySelector("mark.flash");
+  if (flash) flash.scrollIntoView({block:"center", behavior:"smooth"});
+}
+
+function rdQuestionHtml(p,q,i,doing){
+  const ans=rd.answers[q.id];
+  const correct=!doing && rdCorrect(q,ans);
+  let body="";
+  if (q.type==="fill"){
+    body=`<input data-fill="${q.id}" placeholder="填入答案（注意词数限制）" value="${esc(ans||"")}" ${doing?"":"disabled"}>`;
+  } else {
+    body=q.options.map((o,oi)=>{
+      const picked = q.type==="multi" ? (Array.isArray(ans)&&ans.includes(oi)) : ans===oi;
+      let cls=picked?"picked":"", mark="";
+      if (!doing){
+        const isAns = q.type==="multi" ? q.answer.includes(oi) : q.answer===oi;
+        if (isAns){cls="right";mark="✓";}
+        else if (picked){cls="wrong";mark="✗";}
+      }
+      return `<button class="opt ${cls}" data-q="${q.id}" data-i="${oi}" ${doing?"":"disabled"}>
+        <span class="letter">${LETTERS[oi]}</span><span>${esc(o)}</span>${mark?`<span class="mark">${mark}</span>`:""}</button>`;
+    }).join("");
+  }
+  let review="";
+  if (!doing){
+    const tag=(data.errorTags||{})[q.id]||"";
+    review=`<div class="explain ${correct?"ok":"bad"}">
+      <b>${correct?"✅ 正确":"❌ 错误"}</b>
+      ${correct?"":`<div>正确答案：<b>${esc(rdAnswerText(q))}</b>　你的答案：${esc(rdYourText(q,ans))}</div>`}
+      <div style="margin-top:6px">${esc(q.explanation||"")}</div>
+      ${q.synonyms?`<div class="muted" style="margin-top:6px">同义替换：${esc(q.synonyms)}</div>`:""}
+      <div class="row" style="margin-top:8px">
+        <button class="btn small" data-locate="${esc(q.id)}">📍 定位原文</button>
+        ${correct?"":`<span class="muted">错因：</span>${["L","P","V"].map(t=>
+          `<button class="btn small ${tag===t?"primary":""}" data-tag="${q.id}:${t}" title="${{L:"定位找错",P:"同义替换没认出/题目没读透",V:"生词"}[t]}">${t}</button>`).join("")}
+          <span class="muted">L定位 P同替 V生词</span>`}
+      </div></div>`;
+  }
+  return `<div class="card rd-q">
+    <div class="row" style="justify-content:space-between">
+      <b>第 ${i+1} 题</b><span class="tag gray">${RD_TYPE[q.type]||q.type}</span></div>
+    <div class="stem" style="font-size:16px">${esc(q.stem)}</div>
+    ${body}${review}</div>`;
+}
+function bindRdQuestions(p, doing){
+  if (doing){
+    document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
+      const q=p.questions.find(x=>x.id===b.dataset.q), oi=+b.dataset.i;
+      if (q.type==="multi"){
+        let cur=Array.isArray(rd.answers[q.id])?[...rd.answers[q.id]]:[];
+        if (cur.includes(oi)) cur=cur.filter(x=>x!==oi);
+        else { if (cur.length>=2) return toast("只能选两项，先取消一项"); cur.push(oi); }
+        rd.answers[q.id]=cur;
+      } else rd.answers[q.id]=oi;
+      render();
+    });
+    document.querySelectorAll("[data-fill]").forEach(inp=>{
+      inp.oninput=()=>{ rd.answers[inp.dataset.fill]=inp.value.trim(); };
+      inp.onchange=()=>render();
+    });
+  } else {
+    document.querySelectorAll("[data-locate]").forEach(b=>b.onclick=()=>{
+      const q=p.questions.find(x=>x.id===b.dataset.locate);
+      rd.flashLocate=q.locate||""; rd.tab="text"; render();
+    });
+    document.querySelectorAll("[data-tag]").forEach(b=>b.onclick=()=>{
+      const [qid,t]=b.dataset.tag.split(":");
+      data.errorTags=data.errorTags||{};
+      if (data.errorTags[qid]===t) delete data.errorTags[qid]; else data.errorTags[qid]=t;
+      saveData(); render();
+    });
+  }
+}
+
+/* ---------- 划线 / 生词 ---------- */
+let selInfo=null;
+function bindSelection(p){
+  const textEl=$("#rdText"), bar=$("#selBar");
+  const check=()=>{
+    const sel=window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount){ bar.hidden=true; return; }
+    const range=sel.getRangeAt(0);
+    const paraEl=range.startContainer.parentElement?.closest?.(".rd-para");
+    if (!paraEl || !textEl.contains(paraEl) || range.endContainer.parentElement?.closest?.(".rd-para")!==paraEl){
+      bar.hidden=true; return;
+    }
+    const pre=document.createRange();
+    pre.selectNodeContents(paraEl); pre.setEnd(range.startContainer, range.startOffset);
+    const letterLen=1; // 段落字母占 1 字符
+    const start=pre.toString().length-letterLen;
+    const text=sel.toString();
+    if (!text.trim()){ bar.hidden=true; return; }
+    selInfo={para:+paraEl.dataset.para, start, end:start+text.length, text};
+    const rect=range.getBoundingClientRect();
+    bar.style.left=Math.max(8, rect.left+rect.width/2-90)+"px";
+    bar.style.top=Math.max(8, rect.top-52)+"px";
+    bar.hidden=false;
+  };
+  textEl.addEventListener("mouseup", ()=>setTimeout(check,10));
+  textEl.addEventListener("touchend", ()=>setTimeout(check,350));
+  document.addEventListener("selectionchange", ()=>{
+    const sel=window.getSelection();
+    if (!sel || sel.isCollapsed) bar.hidden=true;
+  });
+  $("#selHl").onclick=()=>{
+    if (!selInfo) return;
+    data.highlights=data.highlights||{};
+    data.highlights[p.id]=data.highlights[p.id]||[];
+    data.highlights[p.id].push({para:selInfo.para,start:selInfo.start,end:selInfo.end});
+    saveData(); bar.hidden=true; window.getSelection().removeAllRanges(); render();
+    toast("已划线保存");
+  };
+  $("#selVocab").onclick=()=>{
+    if (!selInfo) return;
+    const word=selInfo.text.trim();
+    const para=p.paragraphs[selInfo.para]||"";
+    const sentence=(para.match(/[^.!?]+[.!?]+/g)||[para]).find(s=>s.includes(word))||"";
+    data.vocab=data.vocab||[];
+    if (!data.vocab.some(w=>w.word.toLowerCase()===word.toLowerCase())){
+      data.vocab.push({word, sentence:sentence.trim(), pid:p.id, ts:Date.now()});
+      saveData(); toast("已加入生词本：" + word);
+    } else toast("生词本里已有这个词");
+    bar.hidden=true; window.getSelection().removeAllRanges();
+  };
+}

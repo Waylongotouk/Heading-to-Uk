@@ -69,3 +69,29 @@ td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
 .auth-box label{display:block;margin:12px 0 4px;font-size:14px;color:var(--muted)}
 textarea{min-height:110px;resize:vertical}
 @media(min-width:768px){.container{padding-top:24px}.stem{font-size:19px}}
+
+/* 雅思阅读篇章 */
+.container.wide{max-width:1280px}
+.rd-layout{display:grid;grid-template-columns:1fr;gap:14px;margin-top:12px}
+.rd-text{margin:0}
+.rd-para{font-size:17px;line-height:1.75;margin:0 0 14px}
+.rd-letter{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;margin-right:8px;vertical-align:2px}
+.rd-q{margin-bottom:12px}
+mark.hl{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
+html[data-theme="dark"] mark.hl{background:#92600a}
+mark.flash{background:#fca5a5;color:inherit;border-radius:3px;padding:0 1px}
+.rd-tabs{display:none;gap:8px;margin-top:12px}
+.rd-tabs button{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--muted);border-radius:12px;padding:10px;font-weight:700}
+.rd-tabs button.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.sel-bar{position:fixed;z-index:60;display:flex;gap:6px;background:var(--text);border-radius:12px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.sel-bar button{border:0;background:none;color:var(--bg);font-weight:700;padding:6px 10px}
+@media(min-width:900px){
+  .rd-layout{grid-template-columns:1fr 1fr;align-items:start}
+  .rd-text{position:sticky;top:70px;max-height:calc(100vh - 170px);overflow:auto}
+  .rd-qs{max-height:calc(100vh - 170px);overflow:auto;padding-right:2px}
+}
+@media(max-width:899px){
+  .rd-tabs{display:flex}
+  .rd-text,.rd-qs{display:none}
+  .rd-text.show,.rd-qs.show{display:block}
+}
