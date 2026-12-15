@@ -3,16 +3,19 @@
 }
 .uk-hero {
   background:
-    radial-gradient(ellipse at top right, #327c76, transparent 65%), #103f42;
-  color: #f5fcf6;
-  padding: clamp(24px, 5vw, 44px);
-  border-radius: 24px;
+    radial-gradient(620px 300px at 88% -40px, rgba(94,234,212,.5), transparent 62%),
+    radial-gradient(480px 260px at -6% 115%, rgba(52,211,153,.35), transparent 60%),
+    linear-gradient(135deg, #0c3b36, #0a2a2e 58%, #08201f);
+  color: #f2fbf7;
+  padding: clamp(28px, 5.5vw, 52px);
+  border: 1px solid rgba(94,234,212,.22);
+  border-radius: 28px;
   margin: 0 0 16px;
-  box-shadow: 0 18px 44px rgba(16, 63, 66, 0.22);
+  box-shadow: 0 24px 56px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.03) inset;
 }
 .uk-hero h2,
 .uk-hero h1 {
-  font-size: clamp(28px, 5vw, 42px);
+  font-size: clamp(34px, 6vw, 54px);font-weight:850;
   letter-spacing: -1px;
   margin: 8px 0;
 }
@@ -22,9 +25,18 @@
   font-weight: 700;
 }
 .uk-hero .btn {
-  background: #e0f6da;
-  color: #143d36;
+  background: linear-gradient(135deg,#6ee7b7,#2dd4bf);
+  color: #04231c;
   border: 0;
+  font-weight: 750;
+  box-shadow: 0 10px 26px rgba(45,212,191,.35);
+}
+.uk-hero .btn + .btn {
+  background: rgba(255,255,255,.1);
+  color: #eafff6;
+  border: 1px solid rgba(255,255,255,.28);
+  box-shadow: none;
+  backdrop-filter: blur(6px);
 }
 .ac-grid {
   display: grid;
@@ -60,7 +72,8 @@
 .ac-nav {
   margin: 0 0 18px;
   gap: 4px;
-  background: var(--card);
+  background: color-mix(in srgb, var(--card-solid) 80%, transparent);
+  backdrop-filter: blur(14px);
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 5px;
@@ -81,10 +94,12 @@
 }
 .ac-nav button:hover { color: var(--text); transform: none; box-shadow: none; }
 .ac-nav button.primary {
-  background: var(--accent);
-  color: #fff;
+  background: var(--grad);
+  color: #04231c;
+  font-weight: 750;
+  box-shadow: 0 6px 18px rgba(20,184,166,.35);
 }
-html[data-theme="dark"] .ac-nav button.primary { color: #06231f; }
+html[data-theme="light"] .ac-nav button.primary { color: #fff; }
 .academic summary,
 .find summary {
   color: var(--accent);
@@ -129,7 +144,8 @@ html[data-theme="dark"] .ac-nav button.primary { color: #06231f; }
   z-index: 4;
   padding: 14px;
   box-shadow: var(--shadow);
-  border-radius: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
 }
 .academic section[id^="listen"] {
   scroll-margin-top: 190px;

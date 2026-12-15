@@ -87,8 +87,7 @@ function updateBadges(){
 
 /* ---------- 主题 ---------- */
 function applyTheme(){
-  const dark = data.settings.theme === "dark" ||
-    (!data.settings.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = data.settings.theme !== "light";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("#themeBtn").textContent = dark ? "☀️" : "🌙";
 }
@@ -190,17 +189,21 @@ function stats(){
 
 function renderHome(){
   const s=stats();
+  const hour=new Date().getHours();
+  const hello=hour<6?"夜深了":hour<12?"早上好":hour<18?"下午好":"晚上好";
   $("#app").innerHTML = `
+    <div class="dash-hello"><small>HEADING TO UK · 2028</small><h1>${hello}，今天也要往前走</h1>
+    <p class="muted">目标雅思 7.0 · 单项 6.5+ · 利兹在等你</p></div>
     <section class="uk-hero"><small>UK MASTERS　 /　 2028</small><h2>IELTS Academic</h2>
     <p>听、说、读、写 · 从 6.5 到 7.5</p>
     <div class="row"><button class="btn" id="homeReading">进入雅思学习中心 →</button>
     ${user?`<button class="btn" onclick="setView('privateReading')">ZYZ 私人阅读</button>`:""}</div></section>
     ${!sb?`<div class="note">⚠️ 还没配置 Supabase，正在用本地模式。部署者把 js/config.js 里的占位符换成自己项目的值后，即可多设备同步。</div>`:""}
-    ${user?`<div class="card" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;padding:16px 8px">
-      <div><b style="font-size:24px;display:block">${s.today}</b><span class="muted">今日已答</span></div>
-      <div><b style="font-size:24px;display:block">${s.rate}%</b><span class="muted">正确率 ${s.right}/${s.total}</span></div>
-      <div><b style="font-size:24px;display:block">${s.wrong}</b><span class="muted">待复习错题</span></div>
-      <div><b style="font-size:24px;display:block">${s.exams}</b><span class="muted">完成考试</span></div>
+    ${user?`<div class="stat-strip">
+      <div class="stat-tile"><b>${s.today}</b><span>今日已答</span></div>
+      <div class="stat-tile"><b>${s.rate}%</b><span>正确率 ${s.right}/${s.total}</span></div>
+      <div class="stat-tile"><b>${s.wrong}</b><span>待复习错题</span></div>
+      <div class="stat-tile"><b>${s.exams}</b><span>完成考试</span></div>
     </div>`:`<div class="card"><h2>先登录，再开始刷题</h2><p class="muted">注册一个账号，你的错题、成绩和导入的题库都会按账号保存，换 iPad、电脑登录同一账号接着刷。</p>
       <button class="btn primary" onclick="setView('auth')">登录 / 注册</button></div>`}
     <h2 style="margin-top:22px">学科练习</h2>
