@@ -368,6 +368,7 @@ function bindSelection(p){
     const text=sel.toString();
     if (!text.trim()){ bar.hidden=true; return; }
     selInfo={para:+paraEl.dataset.para, start, end:start+text.length, text};
+    const _o=$("#selTransOut"); if(_o) _o.textContent=""; bar.dataset.pin="";
     const rect=range.getBoundingClientRect();
     bar.style.left=Math.max(8, rect.left+rect.width/2-90)+"px";
     bar.style.top=Math.max(8, rect.top-52)+"px";
@@ -375,9 +376,11 @@ function bindSelection(p){
   };
   textEl.addEventListener("mouseup", ()=>setTimeout(check,10));
   textEl.addEventListener("touchend", ()=>setTimeout(check,350));
+  bar.addEventListener("mousedown",e=>e.preventDefault());
+  bar.addEventListener("touchstart",e=>{ if(e.target.closest("button")) e.preventDefault(); },{passive:false});
   document.onselectionchange=()=>{
     const sel=window.getSelection();
-    if (!sel || sel.isCollapsed) bar.hidden=true;
+    if ((!sel || sel.isCollapsed) && !bar.dataset.pin) bar.hidden=true;
   };
   $("#selHl").onclick=()=>{
     if (!selInfo) return;
@@ -390,7 +393,7 @@ function bindSelection(p){
   $("#selTrans").onclick=async()=>{
     if(!selInfo) return;
     const out=$("#selTransOut"); const word=selInfo.text.trim();
-    out.textContent="翻译中…";
+    out.textContent="翻译中…"; bar.dataset.pin="1"; bar.hidden=false;
     let t="";
     try{
       const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q="+encodeURIComponent(word));
@@ -406,6 +409,7 @@ function bindSelection(p){
       }catch(e){}
     }
     out.textContent=t&&t.toLowerCase()!==word.toLowerCase()?word+"："+t:"没查到翻译，稍后再试";
+    bar.hidden=false;
     selInfo.translation=t;
   };
   $("#selVocab").onclick=()=>{
