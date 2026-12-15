@@ -14,7 +14,7 @@ let view = "home";
 let data = freshData();     // 学习记录
 let saveTimer = null;
 
-function freshData(){ return {attempts:[], exams:[], wrongIds:[], favorites:[], imported:[], settings:{}}; }
+function freshData(){ return {attempts:[], exams:[], wrongIds:[], favorites:[], imported:[], settings:{}, passageResults:{}, errorTags:{}, vocab:[], highlights:{}}; }
 function allQuestions(){ return [...(window.QUESTION_BANK||[]), ...data.imported]; }
 function subjects(){
   const base = [...(window.SUBJECTS||[])];
@@ -130,7 +130,7 @@ function render(){
   const lb=$("#loginBtn"); if (lb) lb.onclick=()=>setView("auth");
   const lo=$("#logoutBtn"); if (lo) lo.onclick=doLogout;
   ({home:renderHome, auth:renderAuth, practice:renderPractice, exam:renderExam,
-    wrong:renderWrong, bank:renderBank}[view] || renderHome)();
+    wrong:renderWrong, bank:renderBank, reading:renderReading}[view] || renderHome)();
 }
 function stats(){
   const a=data.attempts, right=a.filter(x=>x.correct).length;
@@ -153,6 +153,9 @@ function renderHome(){
       <div class="card stat"><b>${s.exams}</b><span class="muted">完成考试</span></div>
     </div>`:`<div class="card"><h2>先登录，再开始刷题</h2><p class="muted">注册一个账号，你的错题、成绩和导入的题库都会按账号保存，换 iPad、电脑登录同一账号接着刷。</p>
       <button class="btn primary" onclick="setView('auth')">登录 / 注册</button></div>`}
+    <div class="card"><h2>📖 雅思阅读 · 篇章练习</h2>
+      <p class="muted">原创篇章 ${(window.PASSAGES||[]).length} 篇，每篇 13 题，分屏做题、20 分钟限时、逐题解析与定位、错题 L/P/V 标签。</p>
+      <button class="btn primary" id="homeReading">去做阅读</button></div>
     <h2>学科</h2>
     <div class="grid">${subjects().map(sub=>{
       const n=allQuestions().filter(q=>q.subject===sub.id).length;
@@ -165,6 +168,7 @@ function renderHome(){
       ${data.exams.slice(-5).reverse().map(e=>`<tr><td>${new Date(e.ts).toLocaleString()}</td>
         <td>${esc(subjectName(e.subject))}</td><td>${e.score}/${e.total}</td><td>${fmtTime(e.seconds)}</td></tr>`).join("")}
       </table></div>`:""}`;
+  const hr=$("#homeReading"); if(hr) hr.onclick=()=>{ if(!user){toast("请先登录");setView("auth");return;} rd.phase="list"; setView("reading"); };
   document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{
     if(!user){ toast("请先登录"); setView("auth"); return; }
     practice.subject=b.dataset.sub; practice.reset(); setView("practice");
@@ -395,21 +399,21 @@ function finishExam(){
 
 /* ---------- 错题本 ---------- */
 function renderWrong(){
-  const qs=data.wrongIds.map(id=>allQuestions().find(q=>q.id===id)).filter(Boolean);
+  const qs=data.wrongIds.map(id=>allQuestions().find(q=>q.id===id)||passageQuestion(id)).filter(Boolean);
   $("#app").innerHTML=`<div class="card"><h2>错题本（${qs.length}）</h2>
     ${qs.length?`<div class="row"><button class="btn primary" id="wPractice">重练全部错题</button>
       <button class="btn" id="wClear">清空错题本</button></div>
       ${qs.map(q=>`<div style="border-top:1px solid var(--line);padding:12px 0">
-        <span class="tag">${esc(subjectName(q.subject))}</span>${(q.tags||[]).map(t=>`<span class="tag gray">${esc(t)}</span>`).join("")}
+        <span class="tag">${q.passageId?"雅思阅读":esc(subjectName(q.subject))}</span>${(data.errorTags||{})[q.id]?`<span class="tag">错因 ${(data.errorTags)[q.id]}</span>`:""}${(q.tags||[]).map(t=>`<span class="tag gray">${esc(t)}</span>`).join("")}
         <div class="stem" style="font-size:16px;margin:8px 0">${esc(q.stem)}</div>
-        <div class="muted">答案：${esc(q.type==="fill"?q.answer:LETTERS[q.answer]+". "+q.options[q.answer])}</div>
+        <div class="muted">答案：${esc(q.passageId?rdAnswerText(q):q.type==="fill"?q.answer:LETTERS[q.answer]+". "+q.options[q.answer])}</div>
         <div class="muted">${esc(q.explanation||"")}</div>
         <button class="btn small" data-remove="${esc(q.id)}" style="margin-top:6px">已掌握，移出</button></div>`).join("")}`
     :`<p class="muted">还没有错题。去练习或考试，答错的题会自动收进来。</p>
        <button class="btn primary" onclick="setView('practice')">去练习</button>`}
   </div>`;
   const p=$("#wPractice"); if(p) p.onclick=()=>{
-    practice.list=shuffle(qs); practice.idx=0; practice.judged=null; practice.fromWrong=true; setView("practice"); };
+    const redo=qs.filter(q=>!q.passageId); if(!redo.length) return toast("错题都是阅读篇章题，去阅读页复盘"); practice.list=shuffle(redo); practice.idx=0; practice.judged=null; practice.fromWrong=true; setView("practice"); };
   const c=$("#wClear"); if(c) c.onclick=()=>{ if(confirm("清空全部错题？")){data.wrongIds=[];updateBadges();saveData();render();} };
   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{
     data.wrongIds=data.wrongIds.filter(id=>id!==b.dataset.remove); updateBadges(); saveData(); render(); });
