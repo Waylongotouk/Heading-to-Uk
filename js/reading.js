@@ -393,26 +393,27 @@ function bindSelection(p){
   const translateSel=async()=>{
     if(!selInfo) return;
     const out=$("#selTransOut"); const word=selInfo.text.trim();
+    const cacheKey="tr:"+word.toLowerCase();
+    const cached=localStorage.getItem(cacheKey);
+    if(cached){ out.textContent=word+"："+cached; selInfo.translation=cached; bar.dataset.pin="1"; bar.hidden=false; return; }
     out.textContent="翻译中…"; bar.dataset.pin="1"; bar.hidden=false;
-    let t="";
-    try{
-      const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&dt=bd&q="+encodeURIComponent(word));
-      const j=await r.json();
-      t=(j[0]||[]).map(x=>x[0]).join("");
+    const withTimeout=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(rej,ms))]);
+    const google=withTimeout(fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&dt=bd&q="+encodeURIComponent(word)).then(r=>r.json()).then(j=>{
+      let t=(j[0]||[]).map(x=>x[0]).join("");
       const senses=(j[1]||[]).flatMap(d=>(d[2]||[]).map(e=>e[0])).filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,4);
       if(senses.length>1) t=senses.join("；");
-    }catch(e){}
-    if(!t){
-      try{
-        const r=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(word)+"&langpair=en|zh-CN");
-        const j=await r.json();
-        const m=j?.responseData?.translatedText||"";
-        if(m && !/MYMEMORY WARNING/i.test(m)) t=m;
-      }catch(e){}
-    }
+      if(!t) throw 0; return t;
+    }),6000);
+    const mymemory=withTimeout(fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(word)+"&langpair=en|zh-CN").then(r=>r.json()).then(j=>{
+      const m=j?.responseData?.translatedText||"";
+      if(!m||/MYMEMORY WARNING/i.test(m)) throw 0; return m;
+    }),6000);
+    let t="";
+    try{ t=await Promise.any([google,mymemory]); }catch(e){}
+    if(selInfo.text.trim()!==word) return;
     out.textContent=t&&t.toLowerCase()!==word.toLowerCase()?word+"："+t:"没查到翻译，稍后再试";
-    bar.hidden=false;
-    selInfo.translation=t;
+    if(t) try{localStorage.setItem(cacheKey,t);}catch(e){}
+    selInfo.translation=t; bar.hidden=false;
   };
   $("#selTrans").onclick=translateSel;
   $("#selVocab").onclick=()=>{
