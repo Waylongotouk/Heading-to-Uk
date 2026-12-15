@@ -83,7 +83,7 @@ mark.flash{background:#fca5a5;color:inherit;border-radius:3px;padding:0 1px}
 .rd-tabs{display:none;gap:8px;margin-top:12px}
 .rd-tabs button{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--muted);border-radius:12px;padding:10px;font-weight:700}
 .rd-tabs button.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-.sel-bar{position:fixed;z-index:60;display:flex;gap:6px;background:var(--text);border-radius:12px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.sel-bar{position:fixed;z-index:60;display:flex;flex-wrap:wrap;align-items:center;max-width:min(92vw,460px);gap:6px;background:var(--text);border-radius:12px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .sel-bar button{border:0;background:none;color:var(--bg);font-weight:700;padding:6px 10px}
 @media(min-width:900px){
   .rd-layout{grid-template-columns:var(--rd-left,50%) 14px 1fr;align-items:start;gap:0}
@@ -102,3 +102,6 @@ mark.flash{background:#fca5a5;color:inherit;border-radius:3px;padding:0 1px}
   .rd-divider span{width:5px;height:72px;border-radius:99px;background:var(--line);transition:background .15s}
   .rd-divider:hover span,.rd-divider:active span{background:var(--accent)}
 }
+
+.sel-trans{color:var(--bg);font-size:14px;padding:0 8px 4px;width:100%}
+.sel-trans:empty{display:none}

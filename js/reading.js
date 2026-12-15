@@ -3,7 +3,7 @@
    数据存 user_data JSON：passageResults / errorTags / vocab / highlights，随账号同步。 */
 const RD_TYPE = {tfng:"判断 True/False/Not Given", heading:"段落标题匹配", para:"段落信息匹配",
   ending:"句子结尾匹配", single:"单项选择", multi:"多选（选两项）", fill:"填空"};
-const rd = {pid:null, phase:"list", answers:{}, deadline:0, timer:null, tab:"qs",
+const rd = {pid:null, phase:"list", answers:{}, deadline:0, timer:null, paused:false, remain:0, pausedAt:0, pausedTotal:0, tab:"qs",
   startedAt:0, result:null, flashLocate:"", timed:true};
 
 function passages(){ return [...window.PASSAGES,...openPapers,...(classicText?[classicText]:[])]; }
@@ -109,16 +109,17 @@ function startPassage(pid,subset=null,mock=null){
   rd.mock=mock;rd.subset=subset;
   rd.pid=pid; rd.answers={}; rd.phase="doing"; rd.tab="qs"; rd.flashLocate="";
   rd.startedAt=Date.now();
+  rd.paused=false; rd.remain=0; rd.pausedTotal=0;
   rd.deadline = mock ? Date.now()+3600000 : rd.timed ? Date.now()+20*60000 : 0;
   render(); window.scrollTo(0,0);
   clearInterval(rd.timer); rd.timer=setInterval(rdTick,1000);
 }
 function rdTick(){
   const el=$("#rdTimer"); if(!el||!rd.deadline) return;
-  const left=Math.max(0,Math.round((rd.deadline-Date.now())/1000));
+  const left=rd.paused?rd.remain:Math.max(0,Math.round((rd.deadline-Date.now())/1000));
   el.textContent="⏱ "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
   el.classList.toggle("low", left<180);
-  if (left<=0 && rd.phase==="doing"){ toast("时间到，自动交卷"); submitPassage(true); }
+  if (!rd.paused && left<=0 && rd.phase==="doing"){ toast("时间到，自动交卷"); submitPassage(true); }
 }
 function submitPassage(auto){
   const papers=rd.mock?rd.mock.map(passageById):[passageById(rd.pid)]
@@ -126,7 +127,7 @@ function submitPassage(auto){
   const un=qs.filter(q=>!answeredReading(q)).length
   if(!auto && un&&!confirm(`还有 ${un} 题没答，确定交卷吗？`))return
   clearInterval(rd.timer)
-  const seconds=(Date.now()-rd.startedAt)/1000
+  const seconds=(Date.now()-rd.startedAt-rd.pausedTotal-(rd.paused?Date.now()-rd.pausedAt:0))/1000
   let score=0
   for(const p of papers){
     let hits=0
@@ -185,7 +186,7 @@ function renderPassage(){
   <div class="row" style="justify-content:space-between">
     <button class="btn small" id="rdBack">‹ 篇章列表</button> ${paperTabs()}
     <span class="row">
-      ${doing&&rd.deadline?`<span class="timer" id="rdTimer"></span><button ${rd.mock?"hidden":""} class="btn small" id="rdNoTimer">关计时</button>`:""}
+      ${doing&&rd.deadline?`<span class="timer" id="rdTimer"></span><button ${rd.mock?"hidden":""} class="btn small" id="rdPauseTimer">${rd.paused?"开始计时":"暂停计时"}</button>`:""}
       ${doing?`<span class="muted" id="rdCount">本篇已答 ${answered}/${p.questions.length}</span>
       <button class="btn primary small" id="rdSubmit">交卷</button>`:""}
     </span>
@@ -216,13 +217,17 @@ function renderPassage(){
     </section>
   </div>
   <div id="selBar" class="sel-bar" hidden>
-    <button id="selHl">🖍 划线</button><button id="selVocab">＋ 生词</button>
+    <button id="selHl">🖍 划线</button><button id="selTrans">🌐 翻译</button><button id="selVocab">＋ 生词</button><span id="selTransOut" class="sel-trans"></span>
   </div>`;
   $("#rdBack").onclick=()=>{ if(!allowLeave("list"))return;clearInterval(rd.timer); rd.phase="list";rd.mock=null;rd.subset=null; render(); };
   const sub=()=>submitPassage(false);
   const s1=$("#rdSubmit"); if(s1) s1.onclick=sub;
   const s2=$("#rdSubmit2"); if(s2) s2.onclick=sub;
-  const nt=$("#rdNoTimer"); if(nt) nt.onclick=()=>{ rd.deadline=0; clearInterval(rd.timer); render(); };
+  const nt=$("#rdPauseTimer"); if(nt) nt.onclick=()=>{
+    if(!rd.paused){ rd.remain=Math.max(0,Math.round((rd.deadline-Date.now())/1000)); rd.paused=true; rd.pausedAt=Date.now(); }
+    else { rd.deadline=Date.now()+rd.remain*1000; rd.pausedTotal+=Date.now()-rd.pausedAt; rd.paused=false; }
+    render(); rdTick();
+  };
   const ag=$("#rdAgain"); if(ag) ag.onclick=()=>startPassage(rd.mock?.[0]||p.id,rd.subset,rd.mock);
   document.querySelectorAll("[data-rdtab]").forEach(b=>b.onclick=()=>{ rd.tab=b.dataset.rdtab; render(); });
   bindRdDivider();
@@ -345,6 +350,18 @@ function bindSelection(p){
     saveData(); bar.hidden=true; window.getSelection().removeAllRanges(); render();
     toast("已划线保存");
   };
+  $("#selTrans").onclick=async()=>{
+    if(!selInfo) return;
+    const out=$("#selTransOut"); const word=selInfo.text.trim();
+    out.textContent="翻译中…";
+    try{
+      const r=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(word)+"&langpair=en|zh-CN");
+      const j=await r.json();
+      const t=j?.responseData?.translatedText||"";
+      out.textContent=t&&t.toLowerCase()!==word.toLowerCase()?word+"："+t:"没查到翻译";
+      selInfo.translation=t;
+    }catch(e){ out.textContent="翻译失败，检查网络"; }
+  };
   $("#selVocab").onclick=()=>{
     if (!selInfo) return;
     const word=selInfo.text.trim();
@@ -352,7 +369,7 @@ function bindSelection(p){
     const sentence=(para.match(/[^.!?]+[.!?]+/g)||[para]).find(s=>s.includes(word))||"";
     data.vocab=data.vocab||[];
     if (!data.vocab.some(w=>w.word.toLowerCase()===word.toLowerCase())){
-      data.vocab.push({word, sentence:sentence.trim(), pid:p.id, ts:Date.now()});
+      data.vocab.push({word, translation:selInfo.translation||"", sentence:sentence.trim(), pid:p.id, ts:Date.now()});
       saveData(); toast("已加入生词本：" + word);
     } else toast("生词本里已有这个词");
     bar.hidden=true; window.getSelection().removeAllRanges();
