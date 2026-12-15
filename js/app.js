@@ -103,7 +103,7 @@ function changeAccount(next){
   changes=changes.then(async()=>{
     if(writable && owner===(next?.id||null))return
     await flush()
-    leaveAcademic();selInfo=null
+    privateReading.leave();leaveAcademic();selInfo=null
     clearInterval(exam.timer); clearInterval(rd.timer)
     Object.assign(exam,{phase:'setup',answers:{},list:[],result:null})
     Object.assign(rd,{phase:'list',answers:{},result:null,pid:null,mock:null,subset:null})
@@ -160,6 +160,7 @@ async function doLogout(){
 function setView(v){
   if(!user&&!['auth','home'].includes(v)) v='auth'
   if(!allowLeave(v))return
+  if(view==="privateReading")privateReading.leave()
   leaveAcademic()
   view=v; render(); window.scrollTo(0,0); }
 document.querySelectorAll("#tabbar button").forEach(b => b.onclick = () => {
@@ -167,15 +168,16 @@ document.querySelectorAll("#tabbar button").forEach(b => b.onclick = () => {
   setView(b.dataset.view);
 });
 function render(){
+  $("#app").classList.toggle("private-library",view==="privateReading")
   $("#app").classList.toggle("wide",view==="reading"&&rd.phase!=="list")
   $("#app").classList.toggle("academic",view==="academic")
-  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("active", b.dataset.view===(view==="reading"?"academic":view)));
+  document.querySelectorAll("#tabbar button").forEach(b=>b.classList.toggle("active", b.dataset.view===(["reading","privateReading"].includes(view)?"academic":view)));
   $("#userArea").innerHTML = user
     ? `<span class="muted" style="font-size:13px">${esc(user.email)}</span> <button class="btn small" id="logoutBtn">退出</button>`
     : `<button class="btn small primary" id="loginBtn">登录 / 注册</button>`;
   const lb=$("#loginBtn"); if (lb) lb.onclick=()=>setView("auth");
   const lo=$("#logoutBtn"); if (lo) lo.onclick=doLogout;
-  ({home:renderHome, academic:renderAcademic, auth:renderAuth, practice:renderPractice, exam:renderExam,
+  ({home:renderHome, academic:renderAcademic,privateReading:privateReading.enter, auth:renderAuth, practice:renderPractice, exam:renderExam,
     wrong:renderWrong, bank:renderBank, reading:renderReading}[view] || renderHome)();
 }
 function stats(){
@@ -201,7 +203,8 @@ function renderHome(){
       <button class="btn primary" onclick="setView('auth')">登录 / 注册</button></div>`}
     <section class="uk-hero"><small>UK MASTERS　 /　 2028</small><h2>IELTS Academic</h2>
     <p>听、说、读、写 · 从 6.5 到 7.5</p>
-    <button class="btn" id="homeReading">进入雅思学习中心 →</button></section>
+    <button class="btn" id="homeReading">进入雅思学习中心 →</button>
+    ${user?`<button class="btn" onclick="setView('privateReading')">ZYZ 私人阅读</button>`:""}</section>
     <h2>学科</h2>
     <div class="grid">${subjects().map(sub=>{
       const n=allQuestions().filter(q=>q.subject===sub.id).length;

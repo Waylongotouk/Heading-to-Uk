@@ -40,3 +40,7 @@ GitHub 查询包括 zyz ielts fork:true、zyz 雅思 fork:true、雅思 题库 f
 | [sallowayma-git/IELTS-practice](https://github.com/sallowayma-git/IELTS-practice) | — | GPL-3.0 | [2026-12-12 · b4037f2daf](https://github.com/sallowayma-git/IELTS-practice/commit/b4037f2daf) / [2026-12-12 · 9ea6d7ec2a](https://github.com/sallowayma-git/IELTS-practice/commit/9ea6d7ec2a) |
 
 Ronchy2000 在说明中将 ZYZ 描述为回忆资料，并指向 sallowayma-git 维护版。该维护版及 swiftiejerry 的说明明确要求不要公开再分发题源、PDF、音频和解析。曾查看 [EVO v0.6.4 准备提交](https://github.com/sallowayma-git/IELTS-practice/commit/b0202de894)和[十二月资料更新](https://github.com/ivy11220911-droid/ZYZ-IELTS-Reading/commit/22240e4176)。ivy11220911-droid 标称 281 篇阅读、232 套听力，仅为来源自述。未证实 ZYZ 本人首发仓库、历年考试场次或公开再授权链。GPL、MIT 等代码许可不能单独证明第三方题目可公开再发布。上表各项目均未复制试题、代码或媒体。
+
+## 可选的本机私人模式
+
+[Atlas v0.6.4 发布页](https://github.com/sallowayma-git/IELTS-practice/releases/tag/v0.6.4)提供个人练习用的网页运行包，参见[维护者的使用声明](https://github.com/sallowayma-git/IELTS-practice/blob/v0.6.4/README.zh-CN.md)。维护者允许个人本地使用，同时提醒第三方素材版权归原权利人。用户自行取得的 245 篇交互文章仅在用户设备处理，不属于本站公开题库，也不同于其他仓库的 281 个 PDF。频率标签取自发布包，不代表已核实考试频率或历史场次。题解和答案沿用原数据，未独立逐题审校。

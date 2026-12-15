@@ -3,6 +3,16 @@
 带账号密码、按账号保存学习记录的独立刷题网站。纯静态前端，无构建步骤：
 GitHub Pages 托管页面，Supabase 做登录（Auth）和数据库。
 
+## ZYZ 私人阅读
+
+登录后从首页或「雅思」打开「ZYZ 私人阅读」。首次使用时，点击[维护者的 Atlas v0.6.4 网页版 ZIP](https://github.com/sallowayma-git/IELTS-practice/releases/download/v0.6.4/ielts-practice-0.6.4.zip)，保存后直接选择原压缩包。只导入你有权自用的资料。请勿改用 GitHub 源码包、EVO 桌面安装包、PDF 分卷或其他版本。
+
+- 当前验证的原版 ZIP 为 8,849,574 字节，SHA-256 为 `13a77225b8ca667e3e6a969d3730e52330b4b2c338f21b58567d4f1a4d6d223a`。没有将题目、答案、配图、压缩包或其脚本打入本站。浏览器只解析匹配版本的 JSON 数据和本地配图，不执行 ZIP 中的代码。
+- 该版本有 245 篇可练文章，P1 / P2 / P3 分别为 76 / 80 / 89 篇，高频 / 中频 / 低频为 81 / 62 / 102 篇。共 3,289 个答案记录和 244 份解析文件。个别多选按一组计，文章题数不完全相同。来源为社区材料，未获官方真题认证。
+- 单篇 20 分钟，整卷按频率随机抽取 13 + 13 + 14 题，独立于模拟题。匹配题可手填字母或罗马数字。草稿自动保存，返回题库后计时继续。重练错题时整组多选一起练。
+- ZIP、进度、最近一次作答及草稿保存在当前站点的 IndexedDB，按账号 ID 区分。不纳入 Supabase、普通错题本、翻译接口或云端备份。仅限私人设备，浏览器存储没有独立加密，清理网站数据会丢失记录。其他设备需单独导入。需要 HTTPS 或 localhost，以及支持 DecompressionStream 的新版浏览器。
+- 测试可在仓库根目录运行 `python -m http.server 8764 --bind 127.0.0.1`，另开终端执行 `python tests/private_reading.py /path/to/ielts-practice-0.6.4.zip`。需要 Python Playwright 与 Chromium。设置 WEBKIT=1 切换浏览器，设置 SWEEP=1 逐篇检查控件与原答案的对应关系。测试拦截外部网络请求，禁止提交资料包。
+
 ## Academic 2028
 
 从底部「雅思」进入四科学习中心。原有 Java Web 54 题和雅思混合散题 20 题仍从「练习」进入。完整计数、改编、版权、版本及 ZYZ 调研见 [SOURCES.md](SOURCES.md)。
