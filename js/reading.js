@@ -373,11 +373,11 @@ function bindSelection(p){
     bar.style.left=Math.max(8, rect.left+rect.width/2-90)+"px";
     bar.style.top=Math.max(8, rect.top-52)+"px";
     bar.hidden=false;
+    translateSel();
   };
   textEl.addEventListener("mouseup", ()=>setTimeout(check,10));
   textEl.addEventListener("touchend", ()=>setTimeout(check,350));
   bar.addEventListener("mousedown",e=>e.preventDefault());
-  bar.addEventListener("touchstart",e=>{ if(e.target.closest("button")) e.preventDefault(); },{passive:false});
   document.onselectionchange=()=>{
     const sel=window.getSelection();
     if ((!sel || sel.isCollapsed) && !bar.dataset.pin) bar.hidden=true;
@@ -390,7 +390,7 @@ function bindSelection(p){
     saveData(); bar.hidden=true; window.getSelection().removeAllRanges(); render();
     toast("已划线保存");
   };
-  $("#selTrans").onclick=async()=>{
+  const translateSel=async()=>{
     if(!selInfo) return;
     const out=$("#selTransOut"); const word=selInfo.text.trim();
     out.textContent="翻译中…"; bar.dataset.pin="1"; bar.hidden=false;
@@ -412,6 +412,7 @@ function bindSelection(p){
     bar.hidden=false;
     selInfo.translation=t;
   };
+  $("#selTrans").onclick=translateSel;
   $("#selVocab").onclick=()=>{
     if (!selInfo) return;
     const word=selInfo.text.trim();
