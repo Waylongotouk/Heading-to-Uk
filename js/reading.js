@@ -6,6 +6,34 @@ const RD_TYPE = {tfng:"判断 True/False/Not Given", heading:"段落标题匹配
 const rd = {pid:null, phase:"list", answers:{}, deadline:0, timer:null, paused:false, remain:0, pausedAt:0, pausedTotal:0, tab:"qs",
   startedAt:0, result:null, flashLocate:"", timed:true};
 
+/* ---------- 草稿自动保存（防无意退出） ---------- */
+function saveRdDraft(){
+  if(rd.phase!=="doing"||!rd.pid) return;
+  const remain=rd.deadline?(rd.paused?rd.remain:Math.max(0,Math.round((rd.deadline-Date.now())/1000))):0;
+  data.rdDraft={pid:rd.pid,answers:rd.answers,mock:rd.mock||null,subset:rd.subset||null,
+    remain,paused:true,elapsed:Math.round((Date.now()-rd.startedAt-rd.pausedTotal)/1000),ts:Date.now()};
+  try{localStorage.setItem("rdDraft",JSON.stringify(data.rdDraft));}catch(e){}
+  saveData();
+}
+function clearRdDraft(){ delete data.rdDraft; try{localStorage.removeItem("rdDraft");}catch(e){} saveData(); }
+function getRdDraft(){
+  if(data.rdDraft) return data.rdDraft;
+  try{const d=JSON.parse(localStorage.getItem("rdDraft")||"null"); if(d){data.rdDraft=d; return d;}}catch(e){}
+  return null;
+}
+function resumeRdDraft(){
+  const d=getRdDraft(); if(!d) return;
+  rd.mock=d.mock; rd.subset=d.subset; rd.pid=d.pid; rd.answers=d.answers||{};
+  rd.phase="doing"; rd.tab="qs"; rd.flashLocate="";
+  rd.startedAt=Date.now()-(d.elapsed||0)*1000; rd.pausedTotal=0;
+  rd.remain=d.remain||0; rd.paused=!!d.remain; rd.pausedAt=Date.now();
+  rd.deadline=d.remain?Date.now()+d.remain*1000:0;
+  render(); window.scrollTo(0,0);
+  clearInterval(rd.timer); rd.timer=setInterval(rdTick,1000); rdTick();
+  toast("已恢复草稿，计时暂停中，点「开始计时」继续");
+}
+window.addEventListener("pagehide",()=>{ if(rd.phase==="doing") saveRdDraft(); });
+
 function passages(){ return [...window.PASSAGES,...openPapers,...(classicText?[classicText]:[])]; }
 function passageById(id){
  const p=passages().find(p=>p.id===id)
@@ -53,6 +81,12 @@ function renderReading(){
     <button class="btn" onclick="setView('academic')">‹ 学习中心</button>
     <h1>Academic Reading</h1>
     <p>模拟题 · ${passages().length} 篇 · 已完成 ${done} 篇 · 估分仅供参考</p>
+    ${(()=>{const d=getRdDraft(); if(!d) return ""; const dp=passages().find(x=>x.id===d.pid); if(!dp) return "";
+      const n=Object.values(d.answers||{}).filter(v=>v!==undefined&&v!==""&&!(Array.isArray(v)&&!v.length)).length;
+      return `<div class="card row" style="justify-content:space-between;border-color:var(--accent,#0a7)">
+        <span>📝 有未交卷草稿：<b>${esc(dp.title)}</b> · 已答 ${n} 题 · ${new Date(d.ts).toLocaleString()}</span>
+        <span class="row"><button class="btn primary small" id="rdResume">继续做</button>
+        <button class="btn small" id="rdDropDraft">删除草稿</button></span></div>`;})()}
     ${readingControls()}
     <div class="card row" style="justify-content:space-between">
       <label class="row" style="gap:6px"><input type="checkbox" id="rdTimed" ${rd.timed?"checked":""} style="width:auto"> 单篇限时 20 分钟</label>
@@ -80,6 +114,8 @@ function renderReading(){
     rd.mock=null;rd.subset=null;rd.pid=p.id; rd.answers=r.answers||{}; rd.result={score:r.score,total:r.total,seconds:r.seconds||0};
     rd.phase="result"; rd.flashLocate=""; render(); window.scrollTo(0,0);
   });
+  const rs=$("#rdResume"); if(rs) rs.onclick=resumeRdDraft;
+  const dd=$("#rdDropDraft"); if(dd) dd.onclick=()=>{ if(confirm("删除这份草稿？")){clearRdDraft(); render();} };
   bindVocab();bindReadingControls();
 }
 function renderVocab(){
@@ -113,6 +149,7 @@ function startPassage(pid,subset=null,mock=null){
   rd.deadline = mock ? Date.now()+3600000 : rd.timed ? Date.now()+20*60000 : 0;
   render(); window.scrollTo(0,0);
   clearInterval(rd.timer); rd.timer=setInterval(rdTick,1000);
+  saveRdDraft();
 }
 function rdTick(){
   const el=$("#rdTimer"); if(!el||!rd.deadline) return;
@@ -126,7 +163,7 @@ function submitPassage(auto){
   const qs=papers.flatMap(p=>p.questions)
   const un=qs.filter(q=>!answeredReading(q)).length
   if(!auto && un&&!confirm(`还有 ${un} 题没答，确定交卷吗？`))return
-  clearInterval(rd.timer)
+  clearInterval(rd.timer); clearRdDraft();
   const seconds=(Date.now()-rd.startedAt-rd.pausedTotal-(rd.paused?Date.now()-rd.pausedAt:0))/1000
   let score=0
   for(const p of papers){
@@ -219,14 +256,14 @@ function renderPassage(){
   <div id="selBar" class="sel-bar" hidden>
     <button id="selHl">🖍 划线</button><button id="selTrans">🌐 翻译</button><button id="selVocab">＋ 生词</button><span id="selTransOut" class="sel-trans"></span>
   </div>`;
-  $("#rdBack").onclick=()=>{ if(!allowLeave("list"))return;clearInterval(rd.timer); rd.phase="list";rd.mock=null;rd.subset=null; render(); };
+  $("#rdBack").onclick=()=>{ saveRdDraft(); if(!allowLeave("list"))return;clearInterval(rd.timer); rd.phase="list";rd.mock=null;rd.subset=null; render(); };
   const sub=()=>submitPassage(false);
   const s1=$("#rdSubmit"); if(s1) s1.onclick=sub;
   const s2=$("#rdSubmit2"); if(s2) s2.onclick=sub;
   const nt=$("#rdPauseTimer"); if(nt) nt.onclick=()=>{
     if(!rd.paused){ rd.remain=Math.max(0,Math.round((rd.deadline-Date.now())/1000)); rd.paused=true; rd.pausedAt=Date.now(); }
     else { rd.deadline=Date.now()+rd.remain*1000; rd.pausedTotal+=Date.now()-rd.pausedAt; rd.paused=false; }
-    render(); rdTick();
+    saveRdDraft(); render(); rdTick();
   };
   const ag=$("#rdAgain"); if(ag) ag.onclick=()=>startPassage(rd.mock?.[0]||p.id,rd.subset,rd.mock);
   document.querySelectorAll("[data-rdtab]").forEach(b=>b.onclick=()=>{ rd.tab=b.dataset.rdtab; render(); });
@@ -290,10 +327,10 @@ function bindRdQuestions(p, doing){
         else { if (cur.length>=2) return toast("只能选两项，先取消一项"); cur.push(oi); }
         rd.answers[q.id]=cur;
       } else rd.answers[q.id]=oi;
-      render();
+      saveRdDraft(); render();
     });
     document.querySelectorAll("[data-fill]").forEach(inp=>{
-      inp.oninput=()=>{ rd.answers[inp.dataset.fill]=inp.value.trim(); };
+      inp.oninput=()=>{ rd.answers[inp.dataset.fill]=inp.value.trim(); saveRdDraft(); };
       inp.addEventListener("input",()=>{ const n=p.questions.filter(answeredReading).length;
         $("#rdCount").textContent="本篇已答 "+n+"/"+p.questions.length;
         $('[data-rdtab="qs"]').textContent="题目（"+n+"/"+p.questions.length+"）"; $("#rdSubmit2").textContent="交卷（本篇已答 "+n+"/"+p.questions.length+"）"; });
