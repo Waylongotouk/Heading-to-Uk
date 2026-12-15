@@ -10,5 +10,5 @@
 // 如果不填（保留占位符），网站自动进入本地模式：账号和记录
 // 只保存在当前浏览器 localStorage，换设备不同步。
 // ============================================================
-window.SUPABASE_URL = "YOUR_SUPABASE_URL";
-window.SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+window.SUPABASE_URL = "https://abkpmqkihhgcjtbcuind.supabase.co";
+window.SUPABASE_ANON_KEY = "sb_publishable_koXpIowGlC67oqPtMmwHhg_KNy0Wo3b";
