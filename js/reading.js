@@ -182,6 +182,7 @@ function renderPassage(){
       <p class="muted"><span class="tag">${esc(p.level)}</span><span class="tag gray">${esc(p.topic)}</span> ${rdWordCount(p)} 词 · 选中文字可划线 / 加生词</p>
       ${p.paragraphs.map((para,i)=>paragraphHtml(p,para,i)).join("")}
     </section>
+    <div class="rd-divider" id="rdDivider" title="拖动调整左右宽度，双击恢复一半"><span></span></div>
     <section class="rd-qs ${rd.tab==="qs"?"show":""}">
       ${p.questions.map((q,i)=>rdQuestionHtml(p,q,i,doing)).join("")}
       ${doing?`<button class="btn primary" id="rdSubmit2" style="width:100%">交卷（已答 ${answered}/${p.questions.length}）</button>`:""}
@@ -197,6 +198,7 @@ function renderPassage(){
   const nt=$("#rdNoTimer"); if(nt) nt.onclick=()=>{ rd.deadline=0; clearInterval(rd.timer); render(); };
   const ag=$("#rdAgain"); if(ag) ag.onclick=()=>startPassage(p.id);
   document.querySelectorAll("[data-rdtab]").forEach(b=>b.onclick=()=>{ rd.tab=b.dataset.rdtab; render(); });
+  bindRdDivider();
   bindRdQuestions(p, doing);
   bindSelection(p);
   rdTick();
@@ -324,4 +326,28 @@ function bindSelection(p){
     } else toast("生词本里已有这个词");
     bar.hidden=true; window.getSelection().removeAllRanges();
   };
+}
+
+// 左右分界线拖动（iPad/桌面分屏时调整文章与题目宽度，比例记住）
+function bindRdDivider(){
+  const layout=document.querySelector(".rd-layout"), div=document.getElementById("rdDivider");
+  if(!layout||!div) return;
+  const saved=parseFloat(localStorage.getItem("rdRatio")||"50");
+  layout.style.setProperty("--rd-left", Math.min(75,Math.max(25,saved))+"%");
+  let dragging=false;
+  const move=e=>{
+    if(!dragging) return;
+    const r=layout.getBoundingClientRect();
+    const x=(e.touches?e.touches[0].clientX:e.clientX);
+    const pct=Math.min(75,Math.max(25,(x-r.left)/r.width*100));
+    layout.style.setProperty("--rd-left", pct+"%");
+    localStorage.setItem("rdRatio", pct.toFixed(1));
+    e.preventDefault();
+  };
+  const stop=()=>{ dragging=false; document.body.style.userSelect=""; };
+  div.addEventListener("pointerdown",e=>{ dragging=true; document.body.style.userSelect="none"; div.setPointerCapture&&div.setPointerCapture(e.pointerId); e.preventDefault(); });
+  div.addEventListener("pointermove",move);
+  div.addEventListener("pointerup",stop);
+  div.addEventListener("pointercancel",stop);
+  div.addEventListener("dblclick",()=>{ layout.style.setProperty("--rd-left","50%"); localStorage.setItem("rdRatio","50"); });
 }
