@@ -396,9 +396,11 @@ function bindSelection(p){
     out.textContent="翻译中…"; bar.dataset.pin="1"; bar.hidden=false;
     let t="";
     try{
-      const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q="+encodeURIComponent(word));
+      const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&dt=bd&q="+encodeURIComponent(word));
       const j=await r.json();
       t=(j[0]||[]).map(x=>x[0]).join("");
+      const senses=(j[1]||[]).flatMap(d=>(d[2]||[]).map(e=>e[0])).filter((v,i,a)=>v&&a.indexOf(v)===i).slice(0,4);
+      if(senses.length>1) t=senses.join("；");
     }catch(e){}
     if(!t){
       try{
