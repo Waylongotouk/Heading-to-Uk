@@ -57,3 +57,7 @@ create policy "attempts_all_own"
   to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- 表权限（新版 Supabase 建表后需显式授权，否则 permission denied）
+grant select, insert, update, delete on public.user_data to authenticated;
+grant select, insert, update, delete on public.attempts to authenticated;
